@@ -1,0 +1,223 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:LocalTune.Views"
+        x:Class="LocalTune.Views.MainWindow"
+        Title="LocalTune"
+        Icon="avares://LocalTune.Linux/Assets/LocalTune.ico"
+        MinWidth="980" MinHeight="620"
+        Background="{DynamicResource BgMain}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+    </Style>
+    <Style Selector="TextBlock.sub">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="6,2"/>
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+    </Style>
+    <Style Selector="ToggleButton.icon">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="6,2"/>
+      <Setter Property="FontSize" Value="16"/>
+    </Style>
+    <Style Selector="DataGrid">
+      <Setter Property="Background" Value="{DynamicResource BgMain}"/>
+      <Setter Property="RowBackground" Value="{DynamicResource BgMain}"/>
+      <Setter Property="GridLinesVisibility" Value="None"/>
+      <Setter Property="HeadersVisibility" Value="Column"/>
+    </Style>
+    <Style Selector="DataGridRow:nth-child(2n)">
+      <Setter Property="Background" Value="{DynamicResource RowAlt}"/>
+    </Style>
+    <Style Selector="ListBox.sidebar">
+      <Setter Property="Background" Value="{DynamicResource BgSidebar}"/>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Kopfzeile: Ansicht, Suche, Filter -->
+    <Border Grid.Row="0" Background="{DynamicResource BgTitleBar}" Padding="14,10" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Image Source="avares://LocalTune.Linux/Assets/LocalTune.png" Width="28" Height="28"/>
+          <StackPanel>
+            <TextBlock Text="{Binding ViewTitle}" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Classes="sub" Text="{Binding ViewSubtitle}" FontSize="12"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <ToggleButton Classes="icon" Content="♥" ToolTip.Tip="Nur Favoriten" IsChecked="{Binding OnlyFavorites}"/>
+          <ToggleButton Classes="icon" Content="★" ToolTip.Tip="Nur oft gehörte" IsChecked="{Binding OnlyPopular}"/>
+          <Button x:Name="SortButton" Content="{Binding SortLabel}" ToolTip.Tip="Sortierung"/>
+          <TextBox x:Name="SearchBox" Width="300" Watermark="Suchen (Strg+F)" Text="{Binding SearchText}"/>
+          <Button Classes="icon" Content="✕" Command="{Binding ClearSearchCommand}" ToolTip.Tip="Suche leeren"/>
+          <Button Classes="icon" Content="▶ Alle" FontSize="13" Command="{Binding PlayAllCommand}" ToolTip.Tip="Alle abspielen"/>
+          <Button Classes="icon" Content="{Binding ThemeGlyph}" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="Hell/Dunkel"/>
+          <Button Classes="icon" Content="⚙" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Einstellungen"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Seitenleiste · (Browser) · Titelliste · Jahresleiste -->
+    <Grid Grid.Row="1" x:Name="ContentRoot" ColumnDefinitions="240,4,Auto,*,Auto">
+      <ListBox x:Name="SidebarList" Classes="sidebar" Grid.Column="0" ItemsSource="{Binding SidebarItems}"
+               SelectedItem="{Binding SelectedSidebarItem}" DragDrop.AllowDrop="True">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Panel>
+              <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding IsHeader}" Margin="0,10,0,0">
+                <TextBlock Classes="sub" Text="{Binding Label}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="icon" Content="⤓" FontSize="13" Command="{Binding ImportCommand}"
+                        IsVisible="{Binding HasImport}" ToolTip.Tip="{Binding ImportToolTip}"/>
+                <Button Grid.Column="2" Classes="icon" Content="＋" FontSize="13" Command="{Binding AddCommand}"
+                        IsVisible="{Binding HasAdd}" ToolTip.Tip="{Binding AddToolTip}"/>
+              </Grid>
+              <Grid ColumnDefinitions="24,*,Auto" IsVisible="{Binding !IsHeader}">
+                <TextBlock Text="{Binding Icon}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Classes="sub" Text="{Binding CountText}" FontSize="11" VerticalAlignment="Center"/>
+              </Grid>
+            </Panel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <GridSplitter Grid.Column="1" Background="{DynamicResource Divider}" ResizeDirection="Columns"/>
+
+      <ListBox Grid.Column="2" Width="230" IsVisible="{Binding ShowBrowser}" ItemsSource="{Binding BrowseEntries}"
+               SelectedItem="{Binding SelectedBrowseEntry}" Background="{DynamicResource BgSidebar}">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Column="1" Classes="sub" Text="{Binding CountText}" FontSize="11"/>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <DataGrid x:Name="TrackGrid" Grid.Column="3" ItemsSource="{Binding Tracks}" IsReadOnly="True"
+                SelectionMode="Extended" CanUserReorderColumns="True" CanUserResizeColumns="True" CanUserSortColumns="True">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="♥" Width="34" Binding="{Binding IsFavorite, Converter={x:Static v:Konverter.Herz}}" Tag="IsFavorite"/>
+          <DataGridTextColumn Header="Nr." Width="50" Binding="{Binding TrackNumberText}" Tag="TrackNumber"/>
+          <DataGridTextColumn Header="Titel" Width="2*" Binding="{Binding Title}" Tag="Title"/>
+          <DataGridTextColumn Header="Künstler" Width="1.4*" Binding="{Binding Artist}" Tag="Artist"/>
+          <DataGridTextColumn Header="Album" Width="1.4*" Binding="{Binding Album}" Tag="Album"/>
+          <DataGridTextColumn Header="Genre" Width="110" Binding="{Binding Genre}" Tag="Genre"/>
+          <DataGridTextColumn Header="Dauer" Width="70" Binding="{Binding DurationText}" Tag="DurationSec"/>
+          <DataGridTextColumn Header="Abgesp." Width="70" Binding="{Binding PlayCount}" Tag="PlayCount"/>
+          <DataGridTextColumn Header="Datum" Width="96" Binding="{Binding DateText}" Tag="FileDate"/>
+          <DataGridTextColumn Header="Ordner" Width="1.2*" Binding="{Binding FolderShort}" Tag="FilePath"/>
+        </DataGrid.Columns>
+      </DataGrid>
+
+      <Border x:Name="YearBarHost" Grid.Column="4" Background="{DynamicResource BgMain}" BorderBrush="{DynamicResource Divider}" BorderThickness="1,0,0,0">
+        <v:YearTimelineBar x:Name="YearBar"/>
+      </Border>
+
+      <!-- Fortschritt beim Import -->
+      <Border Grid.Column="0" Grid.ColumnSpan="5" IsVisible="{Binding IsBusy}" Background="{DynamicResource Overlay}">
+        <Border Width="460" Padding="22" CornerRadius="10" Background="{DynamicResource BgSidebar}" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="10">
+            <TextBlock Text="{Binding ProgressTitle}" FontSize="16" FontWeight="SemiBold"/>
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressValue}" IsIndeterminate="{Binding ProgressIndeterminate}" Height="8"/>
+            <TextBlock Classes="sub" Text="{Binding ProgressText}" TextWrapping="Wrap"/>
+            <Button Content="Abbrechen" HorizontalAlignment="Right" Command="{Binding CancelImportCommand}"/>
+          </StackPanel>
+        </Border>
+      </Border>
+
+      <Border x:Name="ToastBorder" Grid.Column="3" IsVisible="False" Background="#E0202030" CornerRadius="8" Padding="16,10"
+              HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24">
+        <TextBlock x:Name="ToastText" Foreground="White"/>
+      </Border>
+    </Grid>
+
+    <!-- Wiedergabeleiste -->
+    <Border Grid.Row="2" Background="{DynamicResource BgPlayer}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="12,8">
+      <Grid ColumnDefinitions="Auto,320,*,Auto,Auto">
+        <Border Width="64" Height="64" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource ControlBg}">
+          <Image Source="{Binding Player.Cover}" Stretch="UniformToFill"/>
+        </Border>
+        <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Player.TitleLine}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Classes="sub" Text="{Binding Player.ArtistLine}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Classes="sub" Text="{Binding Player.SleepText}" FontSize="11" IsVisible="{Binding Player.HasSleepTimer}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
+            <ToggleButton Classes="icon" Content="🔀" IsChecked="{Binding Player.Shuffle}" ToolTip.Tip="Zufällige Reihenfolge"/>
+            <Button Classes="icon" Content="⏮" Command="{Binding Player.PreviousCommand}" ToolTip.Tip="Zurück"/>
+            <Button Classes="icon" Content="{Binding Player.PlayGlyph}" FontSize="24" Command="{Binding Player.PlayPauseCommand}" ToolTip.Tip="Abspielen/Pause (Leertaste)"/>
+            <Button Classes="icon" Content="⏭" Command="{Binding Player.NextCommand}" ToolTip.Tip="Weiter"/>
+            <Button Classes="icon" Content="{Binding Player.RepeatGlyph}" Command="{Binding Player.CycleRepeatCommand}"
+                    Opacity="{Binding Player.RepeatActive, Converter={x:Static v:Konverter.Deckkraft}}" ToolTip.Tip="{Binding Player.RepeatToolTip}"/>
+          </StackPanel>
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <TextBlock Classes="sub" Text="{Binding Player.PositionText}" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <Slider x:Name="SeekSlider" Grid.Column="1" Minimum="0" Maximum="{Binding Player.SliderMaximum}"
+                    IsSnapToTickEnabled="False"/>
+            <TextBlock Grid.Column="2" Classes="sub" Text="{Binding Player.DurationText}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+          </Grid>
+        </StackPanel>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0" Spacing="4">
+          <Button Classes="icon" Content="{Binding Player.VolumeGlyph}" Command="{Binding Player.ToggleMuteCommand}" ToolTip.Tip="Stumm"/>
+          <Slider Width="120" Minimum="0" Maximum="100" Value="{Binding Player.Volume}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Border Grid.Column="4" x:Name="SpectrumHost" Width="190" Height="64" Cursor="Hand" ToolTip.Tip="Equalizer öffnen">
+          <Panel>
+            <v:SpectrumView Analyzer="{Binding Player.Spectrum}" Active="{Binding Player.Equalizer.VisualizerOn}"/>
+            <TextBlock Text="{Binding Player.Equalizer.StatusText}" FontSize="10" Foreground="#9A9AA0"
+                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,8,0"/>
+            <Popup x:Name="EqPopup" IsOpen="{Binding Player.Equalizer.IsPanelOpen, Mode=TwoWay}" Placement="Top"
+                   PlacementTarget="{Binding #SpectrumHost}" IsLightDismissEnabled="True">
+              <Border Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="10" Padding="16">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Text="Equalizer" FontSize="15" FontWeight="SemiBold"/>
+                    <CheckBox Grid.Column="1" Content="an" IsChecked="{Binding Player.Equalizer.IsEnabled}" Margin="0,0,12,0"/>
+                    <CheckBox Grid.Column="2" Content="Animation" IsChecked="{Binding Player.Equalizer.VisualizerOn}"/>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Player.Equalizer.Bands}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel Width="40" Spacing="4">
+                          <TextBlock Text="{Binding GainText}" FontSize="10" HorizontalAlignment="Center"/>
+                          <Slider Orientation="Vertical" Height="150" Minimum="-12" Maximum="12" TickFrequency="0.5"
+                                  IsSnapToTickEnabled="True" Value="{Binding Gain}" HorizontalAlignment="Center"/>
+                          <TextBlock Text="{Binding Label}" FontSize="10" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl ItemsSource="{Binding Player.Equalizer.Presets}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel MaxWidth="460"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <ToggleButton Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" Margin="0,0,6,6"/>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Content="Zurücksetzen (Flat)" Command="{Binding Player.Equalizer.ResetCommand}" HorizontalAlignment="Right"/>
+                </StackPanel>
+              </Border>
+            </Popup>
+          </Panel>
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

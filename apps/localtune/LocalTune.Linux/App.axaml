@@ -1,0 +1,49 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LocalTune.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+    <Style Selector="Window, TextBlock, TextBox, Button, ToggleButton, ListBoxItem, DataGridCell, MenuItem">
+      <Setter Property="FontFamily" Value="Selawik, Segoe UI, Noto Sans, sans-serif"/>
+    </Style>
+  </Application.Styles>
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <!-- Farben wie LocalTune unter Windows (Themes/DarkTheme.xaml, LightTheme.xaml) -->
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="BgMain" Color="#1E1E2E"/>
+          <SolidColorBrush x:Key="BgSidebar" Color="#16162A"/>
+          <SolidColorBrush x:Key="BgTitleBar" Color="#16162A"/>
+          <SolidColorBrush x:Key="BgPlayer" Color="#16162A"/>
+          <SolidColorBrush x:Key="TextPrimary" Color="#E4E4F0"/>
+          <SolidColorBrush x:Key="TextSecondary" Color="#9A9AB0"/>
+          <SolidColorBrush x:Key="Accent" Color="#4A9EFF"/>
+          <SolidColorBrush x:Key="HoverRow" Color="#2A2A42"/>
+          <SolidColorBrush x:Key="SelectedRow" Color="#2F4A73"/>
+          <SolidColorBrush x:Key="RowAlt" Color="#212135"/>
+          <SolidColorBrush x:Key="Divider" Color="#2F2F48"/>
+          <SolidColorBrush x:Key="ControlBg" Color="#2A2A40"/>
+          <SolidColorBrush x:Key="Overlay" Color="#99101020"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="BgMain" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="BgSidebar" Color="#F5F5F7"/>
+          <SolidColorBrush x:Key="BgTitleBar" Color="#F5F5F7"/>
+          <SolidColorBrush x:Key="BgPlayer" Color="#F5F5F7"/>
+          <SolidColorBrush x:Key="TextPrimary" Color="#1D1D1F"/>
+          <SolidColorBrush x:Key="TextSecondary" Color="#6E6E73"/>
+          <SolidColorBrush x:Key="Accent" Color="#007AFF"/>
+          <SolidColorBrush x:Key="HoverRow" Color="#F0F0F5"/>
+          <SolidColorBrush x:Key="SelectedRow" Color="#D6E7FF"/>
+          <SolidColorBrush x:Key="RowAlt" Color="#FAFAFC"/>
+          <SolidColorBrush x:Key="Divider" Color="#E3E3E8"/>
+          <SolidColorBrush x:Key="ControlBg" Color="#EBEBF0"/>
+          <SolidColorBrush x:Key="Overlay" Color="#99FFFFFF"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>
