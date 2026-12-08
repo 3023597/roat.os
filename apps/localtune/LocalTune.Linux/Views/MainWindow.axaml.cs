@@ -12,6 +12,7 @@ using LocalTune.Core.Services;
 using LocalTune.Helpers;
 using LocalTune.Services;
 using LocalTune.ViewModels;
+using Track = LocalTune.Core.Models.Track;
 
 namespace LocalTune.Views;
 
