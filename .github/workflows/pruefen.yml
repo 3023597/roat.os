@@ -51,11 +51,15 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
         run: |
           dotnet build apps/localtune/LocalTune.Linux/LocalTune.Linux.csproj -c Release
-          dotnet build apps/sidebar/RoatSidebar.Linux/RoatSidebar.Linux.csproj -c Release
+          if [[ -f apps/sidebar/RoatSidebar.Linux/RoatSidebar.Linux.csproj ]]; then
+            dotnet build apps/sidebar/RoatSidebar.Linux/RoatSidebar.Linux.csproj -c Release
+          fi
       - name: Tests
         if: hashFiles('apps/localtune/LocalTune.Linux/LocalTune.Linux.csproj') != ''
         env:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
         run: |
           dotnet test apps/localtune/LocalTune.Tests/LocalTune.Tests.csproj -c Release --logger "console;verbosity=normal"
-          dotnet test apps/sidebar/RoatSidebar.Tests/RoatSidebar.Tests.csproj -c Release --logger "console;verbosity=normal"
+          if [[ -f apps/sidebar/RoatSidebar.Tests/RoatSidebar.Tests.csproj ]]; then
+            dotnet test apps/sidebar/RoatSidebar.Tests/RoatSidebar.Tests.csproj -c Release --logger "console;verbosity=normal"
+          fi

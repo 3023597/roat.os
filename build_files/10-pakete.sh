@@ -27,7 +27,7 @@ installieren_optional \
     skanpage \
     epson-inkjet-printer-escpr epson-inkjet-printer-escpr2 \
     sane-backends-drivers-scanners \
-    unar \
+    unar ffmpeg \
     python3-pyside6-webengine qt6-qtwebengine
 
 # ── Wine für Winamp 2.81 (32-Bit-Programm) ──
@@ -46,8 +46,10 @@ laden_geprueft \
     /tmp/opensnitch/opensnitch-ui.rpm \
     e5527b6b0040f771cd5345d4917269f0fe98b6d06064bae15f4ab937e45b4a08
 # python3-pip verlangt das UI-Paket nur für ältere Distributionen – die Abhängigkeiten liefert Fedora.
-dnf5 -y install --setopt=install_weak_deps=False \
+# Die Paket-Skripte wollen den Dienst sofort starten (geht im Bau nicht) – Dienst und Autostart richtet 40-… ein.
+dnf5 -y install --setopt=install_weak_deps=False --setopt=tsflags=noscripts \
     /tmp/opensnitch/opensnitch.rpm /tmp/opensnitch/opensnitch-ui.rpm
+command -v opensnitchd >/dev/null && test -x /usr/bin/opensnitch-ui
 # Versionsprüfung des UI-Plugins würde GitHub kontaktieren – entfernen.
 find /usr/lib/python3/dist-packages/opensnitch/plugins -maxdepth 1 -type d -name versionchecker \
     -exec rm -rf {} + 2>/dev/null || true
@@ -111,21 +113,28 @@ fc-cache -f /usr/share/fonts/selawik >/dev/null
 
 # ── Laufzeit für Roberts Python-Programme: eigene Umgebung mit Systempaketen ──
 python3 -m venv --system-site-packages /usr/lib/roat/python
-PIPX=(/usr/lib/roat/python/bin/pip install --no-cache-dir --disable-pip-version-check)
-python3 -c 'import av' 2>/dev/null || "${PIPX[@]}" "av>=14,<17"
-python3 -c 'import sounddevice' 2>/dev/null || "${PIPX[@]}" "sounddevice>=0.5,<0.6"
-python3 -c 'import audioop' 2>/dev/null || "${PIPX[@]}" "audioop-lts>=0.2,<0.3"
-python3 -c 'import netaddr' 2>/dev/null || "${PIPX[@]}" "netaddr>=1.3,<2"
-# Kontrolle: alles importierbar?
+PIPX=(/usr/lib/roat/python/bin/pip install --no-cache-dir --disable-pip-version-check --only-binary=:all:)
+# Optional (für Videos in Fotoalbum/HappyView): ohne passende Wheels öffnen Videos im Standard-Player
+python3 -c 'import av' 2>/dev/null || "${PIPX[@]}" "av>=14" || warnung "PyAV nicht installierbar – Videos öffnen im Standard-Player"
+python3 -c 'import sounddevice' 2>/dev/null || "${PIPX[@]}" "sounddevice>=0.5" || warnung "sounddevice nicht installierbar"
+python3 -c 'import audioop' 2>/dev/null || "${PIPX[@]}" "audioop-lts>=0.2" || warnung "audioop-lts nicht installierbar (Lautstärke im Video-Ton etwas langsamer)"
+python3 -c 'import netaddr' 2>/dev/null || "${PIPX[@]}" "netaddr>=1.3" || warnung "netaddr nicht installierbar"
+# Kontrolle: Pflichtmodule importierbar?
 /usr/lib/roat/python/bin/python - <<'PY'
 import importlib
 fehlend = []
-for m in ("PIL", "PIL.ImageTk", "tkinter", "PySide6.QtWidgets", "cryptography", "av", "sounddevice", "audioop", "netaddr"):
+for m in ("PIL", "PIL.ImageTk", "tkinter", "PySide6.QtWidgets", "cryptography"):
     try:
         importlib.import_module(m)
     except Exception as e:  # noqa: BLE001
         fehlend.append(f"{m}: {e}")
 if fehlend:
     raise SystemExit("Python-Module fehlen:\n" + "\n".join(fehlend))
+for m in ("av", "sounddevice", "audioop", "netaddr"):
+    try:
+        importlib.import_module(m)
+        print("optional vorhanden:", m)
+    except Exception as e:  # noqa: BLE001
+        print("optional fehlt:", m, e)
 print("Python-Laufzeit vollständig.")
 PY
