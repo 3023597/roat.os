@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ROAT-Einrichtung
+GenericName=Einrichtungsassistent
+Comment=Profil laden, Monitore, Netzlaufwerke, Spiele-Laufwerk, PIN und Bootmenü einrichten
+Exec=roat-einrichtung
+Icon=roat-einrichtung
+Terminal=false
+Categories=X-ROAT-Software;
+Keywords=Einrichtung;Profil;PIN;Netzlaufwerk;Monitor;

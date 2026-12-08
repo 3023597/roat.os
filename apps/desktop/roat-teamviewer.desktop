@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TeamViewer
+GenericName=Fernwartung
+Comment=Fernwartung – der TeamViewer-Dienst läuft nur, solange das Programm offen ist
+Exec=/usr/libexec/roat/teamviewer-starten
+Icon=TeamViewer
+Terminal=false
+Categories=Network;RemoteAccess;

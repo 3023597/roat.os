@@ -38,6 +38,6 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" \
     IMAGE_FLAVOR="${IMAGE_FLAVOR}" BASE_IMAGE="${BASE_IMAGE}" \
-    /ctx/build.sh
+    bash /ctx/build.sh
 
 RUN bootc container lint

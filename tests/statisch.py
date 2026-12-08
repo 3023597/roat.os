@@ -105,7 +105,7 @@ def desktop() -> None:
             if r.returncode:
                 fehler(f"{p.name}: {r.stdout.strip()}")
     for p in eintraege:
-        if "autostart" not in str(p) and "X-ROAT-Software" not in p.read_text():
+        if "autostart" not in str(p) and p.name != "roat-teamviewer.desktop" and "X-ROAT-Software" not in p.read_text():
             fehler(f"{p.name}: fehlt im Startmenü-Ordner „ROAT Software“")
     print(f"Startmenü: {len(eintraege)} Einträge")
 

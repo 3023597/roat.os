@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Spiele-Import
+GenericName=Spiele übernehmen
+Comment=Spiele von den Windows-Laufwerken auf die Linux-Spiele-SSD kopieren, Steam prüft die Dateien
+Exec=roat-spiele-import
+Icon=roat-spiele-import
+Terminal=false
+Categories=X-ROAT-Software;
+Keywords=Steam;Spiele;Import;
