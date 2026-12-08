@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ROAT Defender
+GenericName=Sicherheit
+Comment=Virenschutz, Firewall, Privatsphäre und Updates prüfen (Sentinel für Linux)
+Exec=roat-defender-gui
+Icon=roat-defender
+Terminal=false
+Categories=X-ROAT-Software;
+StartupWMClass=ROAT Defender
+Keywords=Sentinel;Virenschutz;Firewall;Sicherheit;Defender;ClamAV;

@@ -151,5 +151,5 @@ jobs:
             echo "### ${IMAGE_NAME}"
             echo "- Basis: \`${{ matrix.base }}\`"
             echo "- Ergebnis: **${{ job.status }}**"
-            [[ -n "${ZIEL:-}" ]] && echo "- Veröffentlicht: \`${ZIEL}:latest\` und \`${ZIEL}:${DATUM:-}\`"
+            if [[ -n "${ZIEL:-}" ]]; then echo "- Veröffentlicht: \`${ZIEL}:latest\` und \`${ZIEL}:${DATUM:-}\`"; fi
           } >> "${GITHUB_STEP_SUMMARY}"

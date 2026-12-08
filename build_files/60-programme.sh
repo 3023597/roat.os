@@ -34,7 +34,7 @@ paare = {
     "roat-wetter": "wetter/app.ico",
     "roat-localtune": "localtune/LocalTune.Linux/Assets/LocalTune.ico",
     "roat-sidebar": "sidebar/RoatSidebar.Linux/Assets/roat-sidebar.ico",
-    "roat-sentinel": "sentinel/sentinel/assets/sentinel.ico",
+    "roat-defender": "sentinel/roat_defender/assets/sentinel.ico",
 }
 for name, rel in paare.items():
     p = quelle / rel
