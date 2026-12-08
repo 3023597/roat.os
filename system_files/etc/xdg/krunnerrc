@@ -1,0 +1,8 @@
+# Startmenü-Suche nur lokal: keine Websuche, kein Online-Wörterbuch, keine App-Store-Treffer
+[Plugins]
+webshortcutsEnabled=false
+krunner_webshortcutsEnabled=false
+krunner_dictionaryEnabled=false
+krunner_appstreamEnabled=false
+bazaarrunnerEnabled=false
+org.kde.datetimeEnabled=true

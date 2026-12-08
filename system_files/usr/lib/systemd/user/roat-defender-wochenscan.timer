@@ -1,0 +1,10 @@
+[Unit]
+Description=ROAT Defender: wöchentliche Prüfung
+
+[Timer]
+OnCalendar=Wed *-*-* 19:00:00
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

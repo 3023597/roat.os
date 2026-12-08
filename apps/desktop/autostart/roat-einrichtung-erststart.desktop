@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ROAT-Einrichtung (erster Start)
+Exec=roat-einrichtung --erststart
+Icon=roat-einrichtung
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=2

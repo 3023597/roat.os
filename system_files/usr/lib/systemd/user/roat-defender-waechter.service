@@ -1,0 +1,12 @@
+[Unit]
+Description=ROAT Defender: Echtzeitprüfung des Downloads-Ordners
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/roat-defender waechter
+Restart=on-failure
+RestartSec=30
+Nice=10
+
+[Install]
+WantedBy=default.target

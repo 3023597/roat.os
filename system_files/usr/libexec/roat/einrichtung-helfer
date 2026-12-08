@@ -1,0 +1,330 @@
+#!/usr/bin/python3 -I
+"""ROAT OS – Systemteil der Einrichtung (läuft über pkexec als root).
+
+Liest einen Auftrag als JSON von stdin und führt genau die erlaubten Schritte aus:
+  netzlaufwerke · heimnetz · dns · laufwerk-einbinden · laufwerk-formatieren · bootmenue · drucker
+Jede Eingabe wird streng geprüft; unbekannte Felder führen zum Abbruch.
+Antwort: JSON auf stdout {"ok": bool, "meldungen": [...], ...}.
+"""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+MELDUNGEN: list[str] = []
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,39}$")
+HOST_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,62})$")
+FREIGABE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._$-]{0,79}$")
+BENUTZER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._@\\-]{0,63}$")
+LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,15}$")
+UUID_RE = re.compile(r"^[A-Fa-f0-9-]{8,36}$")
+
+
+class Fehler(Exception):
+    pass
+
+
+def lauf(cmd: list[str], eingabe: str | None = None, pruefen: bool = True) -> subprocess.CompletedProcess:
+    r = subprocess.run(cmd, input=eingabe, capture_output=True, text=True, timeout=600)
+    if pruefen and r.returncode != 0:
+        raise Fehler(f"{cmd[0]} meldet: {(r.stderr or r.stdout).strip()[:400]}")
+    return r
+
+
+def aufrufer() -> pwd.struct_passwd:
+    uid = os.environ.get("PKEXEC_UID")
+    if uid is None:
+        raise Fehler("Muss über pkexec gestartet werden.")
+    return pwd.getpwuid(int(uid))
+
+
+def schreiben(pfad: Path, text: str, modus: int = 0o644) -> None:
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    tmp = pfad.with_name(pfad.name + ".neu")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, modus)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.chmod(tmp, modus)
+    os.replace(tmp, pfad)
+
+
+def einheitenname(pfad: str, art: str) -> str:
+    return lauf(["systemd-escape", "--path", f"--suffix={art}", pfad]).stdout.strip()
+
+
+# ── Netzlaufwerke (SMB/CIFS) ───────────────────────────────────────────────
+def netzlaufwerke(a: dict) -> dict:
+    nutzer = aufrufer()
+    server = a.get("server", "")
+    if not HOST_RE.match(server):
+        raise Fehler("Ungültiger Servername.")
+    freigaben = a.get("freigaben", [])
+    if not isinstance(freigaben, list) or not 1 <= len(freigaben) <= 26:
+        raise Fehler("Freigabenliste ungültig.")
+    cred = Path("/etc/roat/smb") / f"{server.lower()}.cred"
+    if a.get("benutzer"):
+        benutzer, passwort = a["benutzer"], a.get("passwort", "")
+        if not BENUTZER_RE.match(benutzer) or "\n" in passwort or len(passwort) > 256:
+            raise Fehler("Zugangsdaten ungültig.")
+        dom = ""
+        if "\\" in benutzer:
+            dom, benutzer = benutzer.split("\\", 1)
+        text = f"username={benutzer}\npassword={passwort}\n" + (f"domain={dom}\n" if dom else "")
+        schreiben(cred, text, 0o600)
+    elif not cred.exists():
+        raise Fehler("Für den Server sind noch keine Zugangsdaten gespeichert.")
+    basis = Path("/var/mnt/netz") / server.lower()
+    angelegt = []
+    for f in freigaben:
+        name, freigabe = f.get("name", ""), f.get("freigabe", "")
+        if not NAME_RE.match(name) or not FREIGABE_RE.match(freigabe):
+            raise Fehler(f"Ungültige Freigabe: {name!r} → {freigabe!r}")
+        ordner = basis / re.sub(r"[^A-Za-z0-9._-]", "_", freigabe.lower())
+        ordner.mkdir(parents=True, exist_ok=True)
+        mount = einheitenname(str(ordner), ".mount")
+        auto = einheitenname(str(ordner), ".automount")
+        optionen = ",".join([
+            f"credentials={cred}", f"uid={nutzer.pw_uid}", f"gid={nutzer.pw_gid}",
+            "file_mode=0664", "dir_mode=0775", "iocharset=utf8", "vers=3.0", "nobrl",
+            "_netdev", "nofail", "x-gvfs-hide",
+        ])
+        schreiben(Path("/etc/systemd/system") / mount, (
+            "[Unit]\n"
+            f"Description=ROAT Netzlaufwerk {name} (\\\\{server}\\{freigabe})\n"
+            "After=network-online.target\nWants=network-online.target\n\n"
+            "[Mount]\n"
+            f"What=//{server}/{freigabe}\nWhere={ordner}\nType=cifs\nOptions={optionen}\nTimeoutSec=20\n"))
+        schreiben(Path("/etc/systemd/system") / auto, (
+            "[Unit]\n"
+            f"Description=ROAT Netzlaufwerk {name} bei Zugriff verbinden\n"
+            "After=network-online.target\nWants=network-online.target\n\n"
+            f"[Automount]\nWhere={ordner}\nTimeoutIdleSec=0\n\n"
+            "[Install]\nWantedBy=remote-fs.target\n"))
+        angelegt.append({"name": name, "pfad": str(ordner), "einheit": auto})
+    lauf(["systemctl", "daemon-reload"])
+    for e in angelegt:
+        lauf(["systemctl", "enable", "--now", e["einheit"]], pruefen=False)
+    MELDUNGEN.append(f"{len(angelegt)} Netzlaufwerk(e) von {server} eingerichtet.")
+    return {"netzlaufwerke": angelegt}
+
+
+# ── Heimnetz und DNS ───────────────────────────────────────────────────────
+def heimnetz(a: dict) -> dict:
+    netze = a.get("netze", [])
+    if not isinstance(netze, list) or len(netze) > 4:
+        raise Fehler("Heimnetzliste ungültig.")
+    gepr = []
+    for n in netze:
+        netz = ipaddress.ip_network(n, strict=False)
+        if netz.version != 4 or not netz.is_private or netz.prefixlen < 16:
+            raise Fehler(f"{n} ist kein privates Heimnetz.")
+        gepr.append(str(netz))
+    if gepr:
+        schreiben(Path("/etc/roat/heimnetz.conf"), "# ROAT OS: festes Heimnetz aus dem Profil\n" + "\n".join(gepr) + "\n")
+    else:
+        Path("/etc/roat/heimnetz.conf").unlink(missing_ok=True)
+    lauf(["/usr/libexec/roat/heimnetz-regel"])
+    MELDUNGEN.append("Heimnetz: " + (", ".join(gepr) if gepr else "automatisch (aktuelles Netz)"))
+    return {}
+
+
+def dns(a: dict) -> dict:
+    server = a.get("server", [])
+    ziel = Path("/etc/systemd/resolved.conf.d/90-roat-dns.conf")
+    if not server:
+        ziel.unlink(missing_ok=True)
+    else:
+        if not isinstance(server, list) or len(server) > 4:
+            raise Fehler("DNS-Liste ungültig.")
+        adressen = [str(ipaddress.ip_address(s)) for s in server]
+        schreiben(ziel, "# ROAT OS: System-DNS aus dem Profil\n[Resolve]\n"
+                        f"DNS={' '.join(adressen)}\nDomains=~.\nLLMNR=yes\n")
+    lauf(["systemctl", "restart", "systemd-resolved.service"], pruefen=False)
+    MELDUNGEN.append("DNS: " + (", ".join(server) if server else "automatisch (Router)"))
+    return {}
+
+
+# ── Laufwerke ───────────────────────────────────────────────────────────────
+def blockgeraete() -> list[dict]:
+    r = lauf(["lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,UUID,MOUNTPOINTS,MODEL,PKNAME,RM"])
+    out = []
+
+    def gehen(liste):
+        for d in liste:
+            out.append(d)
+            gehen(d.get("children", []))
+    gehen(json.loads(r.stdout)["blockdevices"])
+    return out
+
+
+def systemplatten() -> set[str]:
+    """Platten, auf denen / , /boot oder /sysroot liegen – nie anfassen."""
+    platten = set()
+    for d in blockgeraete():
+        mps = [m for m in (d.get("mountpoints") or []) if m]
+        if any(m in ("/", "/boot", "/boot/efi", "/sysroot", "/var", "/etc", "/usr") for m in mps):
+            platten.add(d.get("pkname") or d.get("name"))
+    return platten
+
+
+def laufwerk_einbinden(a: dict) -> dict:
+    nutzer = aufrufer()
+    uuid, name = a.get("uuid", ""), a.get("name", "")
+    if not UUID_RE.match(uuid) or not LABEL_RE.match(name):
+        raise Fehler("Laufwerksangaben ungültig.")
+    dev = next((d for d in blockgeraete() if (d.get("uuid") or "").lower() == uuid.lower()), None)
+    if dev is None:
+        raise Fehler("Laufwerk nicht gefunden.")
+    fs = dev.get("fstype")
+    ziel = Path("/var/mnt") / name
+    ziel.mkdir(parents=True, exist_ok=True)
+    if fs == "ntfs":
+        typ = "ntfs3"
+        opt = f"uid={nutzer.pw_uid},gid={nutzer.pw_gid},umask=022,windows_names,nofail,x-systemd.device-timeout=10s"
+    elif fs in ("ext4", "btrfs", "xfs"):
+        typ, opt = fs, "defaults,nofail,x-systemd.device-timeout=10s"
+    elif fs in ("exfat", "vfat"):
+        typ, opt = fs, f"uid={nutzer.pw_uid},gid={nutzer.pw_gid},umask=022,nofail"
+    else:
+        raise Fehler(f"Dateisystem {fs!r} wird nicht unterstützt.")
+    einheit = einheitenname(str(ziel), ".mount")
+    schreiben(Path("/etc/systemd/system") / einheit, (
+        "[Unit]\n"
+        f"Description=ROAT Laufwerk {name}\n\n"
+        f"[Mount]\nWhat=/dev/disk/by-uuid/{uuid}\nWhere={ziel}\nType={typ}\nOptions={opt}\n\n"
+        "[Install]\nWantedBy=local-fs.target\n"))
+    lauf(["systemctl", "daemon-reload"])
+    r = lauf(["systemctl", "enable", "--now", einheit], pruefen=False)
+    if r.returncode != 0:
+        text = "Einbinden fehlgeschlagen."
+        if fs == "ntfs":
+            text += " Bei NTFS: In Windows „Schnellstart“ ausschalten und Windows einmal richtig herunterfahren."
+        raise Fehler(text + " " + r.stderr.strip()[:300])
+    if fs in ("ext4", "btrfs", "xfs") and a.get("besitzer"):
+        os.chown(ziel, nutzer.pw_uid, nutzer.pw_gid)
+    MELDUNGEN.append(f"Laufwerk {name} unter {ziel} eingebunden.")
+    return {"pfad": str(ziel)}
+
+
+def laufwerk_formatieren(a: dict) -> dict:
+    geraet, label = a.get("geraet", ""), a.get("bezeichnung", "ROAT-SPIELE")
+    if a.get("bestaetigung") != "FORMATIEREN":
+        raise Fehler("Bestätigung fehlt.")
+    if not re.fullmatch(r"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+|vd[a-z]+)", geraet) or not LABEL_RE.match(label):
+        raise Fehler("Ungültiges Gerät.")
+    alle = blockgeraete()
+    disk = next((d for d in alle if d.get("path") == geraet and d.get("type") == "disk"), None)
+    if disk is None:
+        raise Fehler("Gerät ist keine Festplatte.")
+    if disk["name"] in systemplatten():
+        raise Fehler("Das ist die Systemplatte – wird nicht formatiert.")
+    kinder = [d for d in alle if d.get("pkname") == disk["name"]]
+    if any(m for d in [disk] + kinder for m in (d.get("mountpoints") or []) if m):
+        raise Fehler("Auf der Platte ist noch etwas eingebunden.")
+    if any(d.get("fstype") in ("ntfs", "BitLocker", "vfat") for d in kinder):
+        raise Fehler("Auf der Platte liegen Windows-Daten – zur Sicherheit wird nicht formatiert.")
+    lauf(["wipefs", "-a", geraet])
+    lauf(["sfdisk", "--label", "gpt", geraet], eingabe=",,L\n")
+    lauf(["udevadm", "settle"])
+    teil = lauf(["lsblk", "-ln", "-o", "PATH,TYPE", geraet]).stdout.split()
+    part = next((teil[i] for i in range(0, len(teil) - 1, 2) if teil[i + 1] == "part"), None)
+    if part is None:
+        raise Fehler("Partition wurde nicht angelegt.")
+    lauf(["mkfs.ext4", "-F", "-L", label, part])
+    lauf(["udevadm", "settle"])
+    uuid = lauf(["blkid", "-s", "UUID", "-o", "value", part]).stdout.strip()
+    MELDUNGEN.append(f"{geraet} als ext4 „{label}“ formatiert.")
+    return {"uuid": uuid, "partition": part}
+
+
+# ── Bootmenü ────────────────────────────────────────────────────────────────
+def bootmenue(a: dict) -> dict:
+    standard = a.get("standard", "roat")
+    warte = int(a.get("wartezeit", 5))
+    if standard not in ("roat", "windows") or not 1 <= warte <= 30:
+        raise Fehler("Bootmenü-Angaben ungültig.")
+    cfg = Path("/etc/default/grub")
+    zeilen = cfg.read_text().splitlines() if cfg.exists() else []
+    werte = {"GRUB_TIMEOUT": str(warte), "GRUB_TIMEOUT_STYLE": "menu", "GRUB_DISABLE_OS_PROBER": "false",
+             "GRUB_DEFAULT": "0"}
+    zeilen = [z for z in zeilen if z.split("=", 1)[0] not in werte]
+    zeilen += [f'{k}="{v}"' for k, v in werte.items()]
+    schreiben(cfg, "\n".join(zeilen) + "\n")
+    lauf(["grub2-editenv", "-", "unset", "menu_auto_hide"], pruefen=False)
+    efi = Path("/sys/firmware/efi").exists()
+    ausgabe = "/etc/grub2-efi.cfg" if efi else "/etc/grub2.cfg"
+    remount = Path("/usr/libexec/bazzite-boot-remount")
+    skript = (f"source {remount}; remount_boot_rw; " if remount.exists() else "") + \
+        f"grub2-mkconfig -o {ausgabe}" + ("; remount_boot_ro" if remount.exists() else "")
+    lauf(["bash", "-c", skript])
+    ziel = Path(os.path.realpath(ausgabe))
+    text = ziel.read_text()
+    text = re.sub(r"menuentry '(Windows Boot Manager)[^']*'", "menuentry 'Windows 10'", text)
+    win_id = re.search(r"menuentry 'Windows 10'.*?\$menuentry_id_option '([^']+)'", text)
+    if standard == "windows":
+        if not win_id:
+            raise Fehler("Windows wurde im Bootmenü nicht gefunden.")
+        text = re.sub(r'^set default=.*$', f'set default="{win_id.group(1)}"', text, count=1, flags=re.M)
+    if remount.exists():
+        lauf(["bash", "-c", f"source {remount}; remount_boot_rw"])
+    schreiben(ziel, text, 0o600)
+    if remount.exists():
+        lauf(["bash", "-c", f"source {remount}; remount_boot_ro"], pruefen=False)
+    MELDUNGEN.append(f"Bootmenü: Standard {'ROAT OS' if standard == 'roat' else 'Windows 10'}, {warte} s Wartezeit"
+                     + ("" if win_id else " (Windows nicht gefunden)"))
+    return {"windows_gefunden": bool(win_id)}
+
+
+# ── Drucker ─────────────────────────────────────────────────────────────────
+def drucker(a: dict) -> dict:
+    uri, name = a.get("uri", ""), a.get("name", "")
+    if not re.fullmatch(r"(ipps?|dnssd|usb|socket|lpd)://[A-Za-z0-9._~%:/?&=+@-]{1,300}", uri):
+        raise Fehler("Druckeradresse ungültig.")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", name):
+        raise Fehler("Druckername ungültig.")
+    modell = a.get("modell", "everywhere")
+    if modell != "everywhere" and not re.fullmatch(r"[A-Za-z0-9_./:-]{1,200}", modell):
+        raise Fehler("Druckermodell ungültig.")
+    r = lauf(["lpadmin", "-p", name, "-E", "-v", uri, "-m", modell, "-o", "printer-is-shared=false"], pruefen=False)
+    if r.returncode != 0 and modell == "everywhere":
+        r = lauf(["lpadmin", "-p", name, "-E", "-v", uri], pruefen=False)
+    if r.returncode != 0:
+        raise Fehler("Drucker konnte nicht angelegt werden: " + r.stderr.strip()[:300])
+    lauf(["lpadmin", "-d", name], pruefen=False)
+    MELDUNGEN.append(f"Drucker {name} eingerichtet.")
+    return {}
+
+
+AKTIONEN = {
+    "netzlaufwerke": netzlaufwerke, "heimnetz": heimnetz, "dns": dns,
+    "laufwerk-einbinden": laufwerk_einbinden, "laufwerk-formatieren": laufwerk_formatieren,
+    "bootmenue": bootmenue, "drucker": drucker,
+}
+
+
+def main() -> int:
+    if os.geteuid() != 0:
+        print(json.dumps({"ok": False, "meldungen": ["Muss über pkexec laufen."]}))
+        return 1
+    try:
+        auftrag = json.loads(sys.stdin.read(1_000_000))
+        aktion = auftrag.pop("aktion", "")
+        if aktion not in AKTIONEN:
+            raise Fehler(f"Unbekannte Aktion: {aktion!r}")
+        extra = AKTIONEN[aktion](auftrag)
+        print(json.dumps({"ok": True, "meldungen": MELDUNGEN, **extra}, ensure_ascii=False))
+        return 0
+    except (Fehler, ValueError, KeyError, OSError, subprocess.SubprocessError) as e:
+        print(json.dumps({"ok": False, "meldungen": MELDUNGEN + [str(e)]}, ensure_ascii=False))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

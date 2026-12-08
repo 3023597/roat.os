@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "ROAT OS" } ],
+        "Id": "ROAT",
+        "License": "CC0-1.0",
+        "Name": "ROAT OS",
+        "Name[de]": "ROAT OS"
+    }
+}

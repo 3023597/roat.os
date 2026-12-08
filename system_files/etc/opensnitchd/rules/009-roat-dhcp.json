@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-08T00:00:00+01:00",
+  "updated": "2026-12-08T00:00:00+01:00",
+  "name": "009-roat-dhcp",
+  "description": "ROAT OS: Adressvergabe (DHCP) durch NetworkManager.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "operand": "list",
+    "data": "",
+    "type": "list",
+    "sensitive": false,
+    "list": [
+      {
+        "operand": "process.path",
+        "data": "^/usr/(s?bin/NetworkManager|libexec/nm-dhcp-helper)$",
+        "type": "regexp",
+        "list": [],
+        "sensitive": false
+      },
+      {
+        "operand": "dest.port",
+        "data": "^(67|547)$",
+        "type": "regexp",
+        "list": [],
+        "sensitive": false
+      }
+    ]
+  },
+  "enabled": true,
+  "precedence": true,
+  "nolog": true
+}

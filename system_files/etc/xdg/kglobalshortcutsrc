@@ -1,0 +1,29 @@
+# Windows-Tastenkürzel. Die übrigen (Win+L, Win+D, Win+V, Win+Pfeile, Druck) sind bei Plasma bereits so belegt.
+[services][org.kde.dolphin.desktop]
+_launch=Meta+E
+
+[services][org.kde.krunner.desktop]
+_launch=Meta+R\tAlt+Space\tAlt+F2
+
+[services][systemsettings.desktop]
+_launch=Meta+I
+
+[services][org.kde.plasma-systemmonitor.desktop]
+_launch=Ctrl+Shift+Esc
+
+[services][org.kde.spectacle.desktop]
+_launch=Print
+RectangularRegionScreenShot=Meta+Shift+S
+
+[ksmserver]
+Lock Session=Meta+L\tScreensaver,Meta+L\tScreensaver,Sitzung sperren
+
+[kwin]
+Show Desktop=Meta+D,Meta+D,Arbeitsfläche anzeigen
+Window Maximize=Meta+Up,Meta+PgUp,Fenster maximieren
+Window Minimize=Meta+Down,Meta+PgDown,Fenster minimieren
+Window Quick Tile Left=Meta+Left,Meta+Left,Fenster links anordnen
+Window Quick Tile Right=Meta+Right,Meta+Right,Fenster rechts anordnen
+
+[plasmashell]
+show-on-mouse-pos=Meta+V,Meta+V,Zwischenablage anzeigen

@@ -1,0 +1,9 @@
+[Unit]
+Description=ROAT Defender: wöchentliche Prüfung des persönlichen Ordners
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/roat-defender scan --wochenscan
+Nice=15
+IOSchedulingClass=idle
+SuccessExitStatus=1

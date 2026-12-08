@@ -1,0 +1,10 @@
+[Unit]
+Description=ROAT Defender: Virensignaturen aktualisieren (ClamAV)
+Wants=network-online.target
+After=network-online.target opensnitch.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/freshclam --quiet --foreground
+ExecStartPost=-/usr/bin/systemctl restart clamd@scan.service
+Nice=10

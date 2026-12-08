@@ -1,0 +1,11 @@
+[General]
+ShowFullPath=false
+RememberOpenedTabs=false
+ShowStatusBar=true
+ConfirmClosingMultipleTabs=true
+
+[DetailsMode]
+PreviewSize=16
+
+[MainWindow]
+MenuBar=Disabled

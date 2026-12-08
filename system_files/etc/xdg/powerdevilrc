@@ -1,0 +1,16 @@
+# Energiesparmodus: Bildschirm nach 10 Minuten aus, Energiesparmodus (Standby) nach 30 Minuten.
+[AC][Display]
+DimDisplayIdleTimeoutSec=300
+DimDisplayWhenIdle=true
+TurnOffDisplayIdleTimeoutSec=600
+TurnOffDisplayWhenIdle=true
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=1
+AutoSuspendIdleTimeoutSec=1800
+PowerButtonAction=1
+SleepMode=1
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=1
+AutoSuspendIdleTimeoutSec=900

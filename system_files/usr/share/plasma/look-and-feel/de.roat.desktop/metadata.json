@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "ROAT OS" } ],
+        "Category": "",
+        "Description": "Dunkles Design im Windows-10-Stil mit Taskleiste unten",
+        "Description[de]": "Dunkles Design im Windows-10-Stil mit Taskleiste unten",
+        "Id": "de.roat.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "ROAT OS",
+        "Name[de]": "ROAT OS",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,52 @@
+#!/usr/bin/bash
+# ROAT OS – Programme als Flatpak bereitstellen (Systemdienst, läuft bei jedem Start, arbeitet nur bei Änderungen).
+# Liste: /usr/share/roat/flatpaks.list  ·  Protokoll: journalctl -u roat-flatpak-verwaltung
+set -uo pipefail
+
+LISTE=/usr/share/roat/flatpaks.list
+STAND=/var/lib/roat/flatpak-stand
+FX_EXT=/var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable
+
+mkdir -p /var/lib/roat
+
+# Firefox-Richtlinien bei jedem Start aus dem Image übernehmen (Telemetrie aus, uBlock Origin, Nur-HTTPS, DoH)
+mkdir -p "${FX_EXT}/policies" "${FX_EXT}/defaults/pref"
+install -m 0644 /usr/share/roat/firefox/policies/policies.json "${FX_EXT}/policies/policies.json"
+install -m 0644 /usr/share/roat/firefox/defaults/pref/roat-os.js "${FX_EXT}/defaults/pref/roat-os.js"
+
+SOLL="$(sha256sum "${LISTE}" | cut -d' ' -f1)"
+if [[ -f "${STAND}" && "$(cat "${STAND}")" == "${SOLL}" ]]; then
+    echo "Flatpaks sind aktuell."
+    exit 0
+fi
+
+flatpak remote-add --system --if-not-exists flathub /etc/flatpak/remotes.d/flathub.flatpakrepo 2>/dev/null || \
+    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+flatpak remote-modify --system --enable flathub || true
+flatpak remote-modify --system --disable fedora 2>/dev/null || true
+flatpak remote-modify --system --disable fedora-testing 2>/dev/null || true
+
+fehler=0
+while read -r ref _; do
+    [[ -z "${ref}" || "${ref}" == \#* ]] && continue
+    if ! flatpak info --system "${ref}" >/dev/null 2>&1; then
+        echo "Installiere ${ref} …"
+        flatpak install --system --noninteractive --assumeyes flathub "${ref}" || fehler=1
+    fi
+done < "${LISTE}"
+
+# Freigaben für Sandbox-Programme
+flatpak override --system --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro || true
+flatpak override --system --filesystem=xdg-config/MangoHud:ro com.heroicgameslauncher.hgl 2>/dev/null || true
+flatpak override --system --filesystem=/var/mnt com.heroicgameslauncher.hgl 2>/dev/null || true
+flatpak override --system --env=MOZ_USE_XINPUT2=1 org.mozilla.firefox 2>/dev/null || true
+flatpak override --system --socket=cups org.onlyoffice.desktopeditors 2>/dev/null || true
+flatpak override --system --filesystem=/var/mnt org.videolan.VLC 2>/dev/null || true
+
+if [[ ${fehler} -eq 0 ]]; then
+    echo "${SOLL}" > "${STAND}"
+    echo "Alle Flatpaks installiert."
+else
+    echo "Nicht alle Flatpaks ließen sich installieren (keine Verbindung?). Nächster Versuch beim nächsten Start." >&2
+fi
+exit 0

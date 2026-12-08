@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-08T00:00:00+01:00",
+  "updated": "2026-12-08T00:00:00+01:00",
+  "name": "007-roat-lokal-broadcast",
+  "description": "ROAT OS: Broadcast im lokalen Netz (DHCP, Netzwerkumgebung).",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "operand": "dest.ip",
+    "data": "255.255.255.255",
+    "type": "simple",
+    "list": [],
+    "sensitive": false
+  },
+  "enabled": true,
+  "precedence": true,
+  "nolog": true
+}

@@ -1,0 +1,11 @@
+cosign.key
+*.key
+keys/cosign.pub
+_build_*
+output/
+*_chunkah_*
+*_rpm-ostree_*
+__pycache__/
+*.pyc
+apps/**/bin/
+apps/**/obj/

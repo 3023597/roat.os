@@ -1,0 +1,9 @@
+# ROAT OS – vorinstallierte Programme (Flathub). Bewusst schlank gehalten.
+com.brave.Browser
+org.mozilla.firefox
+org.mozilla.Thunderbird
+org.videolan.VLC
+org.onlyoffice.desktopeditors
+com.heroicgameslauncher.hgl
+org.openrgb.OpenRGB
+runtime/org.freedesktop.Platform.VulkanLayer.MangoHud/x86_64/25.08

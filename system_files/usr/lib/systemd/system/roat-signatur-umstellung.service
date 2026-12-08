@@ -1,0 +1,12 @@
+[Unit]
+Description=ROAT OS: auf signierte Updates umstellen
+Wants=network-online.target
+After=network-online.target opensnitch.service
+ConditionPathExists=/etc/pki/containers/roat-os.pub
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/roat/signatur-umstellung
+
+[Install]
+WantedBy=multi-user.target

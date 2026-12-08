@@ -1,0 +1,6 @@
+#!/usr/bin/bash
+# ROAT OS: Erlaubt Verbindungen ins aktuelle lokale Netz (Heimnetz), aber nicht ins Internet.
+# Ist im Profil ein festes Heimnetz hinterlegt (/etc/roat/heimnetz.conf), gilt nur dieses.
+set -u
+case "${2:-}" in up|dhcp4-change|connectivity-change|down) ;; *) exit 0 ;; esac
+exec /usr/libexec/roat/heimnetz-regel

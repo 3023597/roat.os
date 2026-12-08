@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HappyView
+GenericName=Privater Bildbetrachter
+Comment=Bilder und Videos mit PIN-Sperre und Playlisten
+Exec=roat-happyview
+Icon=roat-happyview
+Terminal=false
+Categories=X-ROAT-Software;
+StartupWMClass=HappyView

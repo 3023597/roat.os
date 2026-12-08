@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Roberts Wetter
+GenericName=Wetter und Regenradar
+Comment=Wetter, Radar und Warnungen aus Rohdaten des Deutschen Wetterdienstes
+Exec=roat-wetter
+Icon=roat-wetter
+Terminal=false
+Categories=X-ROAT-Software;
+StartupWMClass=RobertsWetter
+Keywords=Wetter;Radar;DWD;

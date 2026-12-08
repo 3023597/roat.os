@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROBERTS WETTER</title>
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<canvas id="himmel" aria-hidden="true"></canvas>
+<div class="lade-schirm" id="lade"><div class="inhalt"><div id="lade-logo"></div><div class="schriftzug" id="lade-name" style="margin-top:1rem"></div><div class="balken-lade"><span></span></div><div class="txt" id="lade-txt">Lade DWD-Daten …</div></div></div>
+<div id="rahmen">
+  <header id="kopf">
+    <div class="marke"><span id="logo"></span><div><div class="schriftzug"><span class="t1" id="name1"></span> <span class="t2" id="name2"></span></div><div class="version" id="version"></div></div></div>
+    <div class="kopf-rechts">
+      <div class="status-pille glas" id="status" data-quelle="Datenstand"><span class="punkt laedt"></span><span class="txt">LADE …</span></div>
+      <nav class="icon-pille glas">
+        <button class="icon-knopf" id="k-warn" title="Warnungen"></button>
+        <button class="icon-knopf" id="k-seiten" title="Wetterseiten"></button>
+        <button class="icon-knopf" id="k-neu" title="Aktualisieren (F5)"></button>
+        <button class="icon-knopf" id="k-einst" title="Einstellungen"></button>
+      </nav>
+    </div>
+  </header>
+  <main id="haupt">
+    <section id="links">
+      <div class="jetzt-karte glas" id="jetzt"></div>
+      <div class="kacheln" id="kacheln"></div>
+      <div class="details glas" id="details"></div>
+    </section>
+    <section id="karte-box" class="glas">
+      <div id="karte"></div>
+      <div class="karten-legende glas" id="legende"></div>
+      <div class="karten-zeit glas versteckt" id="karten-zeit"></div>
+      <div class="karte-knoepfe">
+        <div class="glas k-gruppe"><button class="k-knopf" id="z-plus" title="Vergrößern"></button><button class="k-knopf" id="z-minus" title="Verkleinern"></button></div>
+        <div class="glas"><button class="k-knopf" id="z-ort" title="Zum Ort"></button></div>
+      </div>
+      <button class="kartenoptionen-knopf glas" id="k-optionen"></button>
+      <div class="karten-hinweis versteckt" id="karten-hinweis"></div>
+      <div class="karten-quelle">© OpenStreetMap-Mitwirkende · Daten: DWD, CC BY 4.0</div>
+    </section>
+    <section id="unten" class="glas">
+      <div class="unten-kopf"><div class="karten-titel" id="unten-titel"></div><span class="fusszeile" id="unten-fuss"></span><div class="reiter" id="reiter"></div></div>
+      <div class="unten-inhalt" id="unten-inhalt"></div>
+      <div class="quellen-fuss" id="quellen-fuss"></div>
+    </section>
+  </main>
+</div>
+<div id="tooltip" class="versteckt"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

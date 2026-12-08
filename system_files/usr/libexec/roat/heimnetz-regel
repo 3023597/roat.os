@@ -1,0 +1,85 @@
+#!/usr/bin/python3 -I
+"""ROAT OS – Firewall-Regel „Heimnetz erlaubt“ aktuell halten.
+
+* /etc/roat/heimnetz.conf vorhanden (Profil, z. B. 192.168.1.0/24) → nur diese Netze.
+* sonst → die privaten IPv4-Netze, in denen der PC gerade hängt (automatisch).
+Öffentliche Adressbereiche werden nie freigegeben: das Heimnetz ja, das Internet nein.
+"""
+import glob
+import ipaddress
+import json
+import os
+import subprocess
+import sys
+
+REGEL_DIR = "/etc/opensnitchd/rules"
+FEST = "/etc/roat/heimnetz.conf"
+PRIVAT = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+
+
+def netze_aus_datei():
+    netze = []
+    try:
+        with open(FEST, encoding="utf-8") as f:
+            for zeile in f:
+                zeile = zeile.split("#", 1)[0].strip()
+                if zeile:
+                    netze.append(ipaddress.ip_network(zeile, strict=False))
+    except (OSError, ValueError):
+        return None
+    return netze or None
+
+
+def netze_aktuell():
+    try:
+        daten = json.loads(subprocess.run(["ip", "-j", "-4", "addr", "show", "scope", "global"],
+                                          capture_output=True, text=True, timeout=10).stdout or "[]")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    netze = []
+    for iface in daten:
+        for a in iface.get("addr_info", []):
+            try:
+                netze.append(ipaddress.ip_interface(f"{a['local']}/{a['prefixlen']}").network)
+            except (KeyError, ValueError):
+                continue
+    return netze
+
+
+def main() -> int:
+    netze = netze_aus_datei() or netze_aktuell()
+    erlaubt = sorted({n for n in netze if n.version == 4 and any(n.subnet_of(p) for p in PRIVAT)
+                      and n.prefixlen >= 16}, key=str)
+    neu = {}
+    for i, n in enumerate(erlaubt, 1):
+        name = f"010-roat-heimnetz-{i}"
+        neu[name] = {
+            "created": "2026-12-08T00:00:00+01:00", "updated": "2026-12-08T00:00:00+01:00",
+            "name": name,
+            "description": f"ROAT OS: Heimnetz {n} (Server-Freigaben, Drucker, KDE Connect). Kein Internet.",
+            "action": "allow", "duration": "always", "enabled": True, "precedence": True, "nolog": True,
+            "operator": {"operand": "dest.network", "data": str(n), "type": "network", "list": [],
+                         "sensitive": False},
+        }
+    for alt in glob.glob(os.path.join(REGEL_DIR, "010-roat-heimnetz-*.json")):
+        if os.path.basename(alt)[:-5] not in neu:
+            os.remove(alt)
+    for name, regel in neu.items():
+        pfad = os.path.join(REGEL_DIR, name + ".json")
+        text = json.dumps(regel, indent=2, ensure_ascii=False) + "\n"
+        try:
+            with open(pfad, encoding="utf-8") as f:
+                if f.read() == text:
+                    continue
+        except OSError:
+            pass
+        with open(pfad + ".tmp", "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(pfad + ".tmp", 0o644)
+        os.replace(pfad + ".tmp", pfad)
+    print("Heimnetz freigegeben:", ", ".join(map(str, erlaubt)) or "(keins)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

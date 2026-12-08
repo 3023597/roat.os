@@ -1,0 +1,22 @@
+# ROAT OS – Grundeinstellungen für alle Benutzer (Windows-10-Bedienung, dunkles Design)
+[General]
+ColorScheme=ROATDunkel
+AccentColor=74,84,89
+accentColorFromWallpaper=false
+font=Selawik,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=Noto Sans Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Selawik,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Selawik,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Selawik,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+
+[Icons]
+Theme=breeze-dark
+
+[KDE]
+LookAndFeelPackage=de.roat.desktop
+SingleClick=false
+widgetStyle=Breeze
+AnimationDurationFactor=0.7
+
+[WM]
+activeFont=Selawik,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1

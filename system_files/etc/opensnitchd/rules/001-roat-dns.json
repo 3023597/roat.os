@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-08T00:00:00+01:00",
+  "updated": "2026-12-08T00:00:00+01:00",
+  "name": "001-roat-dns",
+  "description": "ROAT OS: Namensauflösung des Systems (systemd-resolved) darf DNS-Server erreichen.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "operand": "list",
+    "data": "",
+    "type": "list",
+    "sensitive": false,
+    "list": [
+      {
+        "operand": "process.path",
+        "data": "/usr/lib/systemd/systemd-resolved",
+        "type": "simple",
+        "list": [],
+        "sensitive": false
+      },
+      {
+        "operand": "dest.port",
+        "data": "^(53|853)$",
+        "type": "regexp",
+        "list": [],
+        "sensitive": false
+      }
+    ]
+  },
+  "enabled": true,
+  "precedence": true,
+  "nolog": true
+}

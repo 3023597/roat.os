@@ -1,0 +1,11 @@
+[Unit]
+Description=ROAT OS: Heimnetz in der Firewall freigeben
+After=network-online.target opensnitch.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/roat/heimnetz-regel
+
+[Install]
+WantedBy=multi-user.target

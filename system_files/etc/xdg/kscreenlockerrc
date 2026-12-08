@@ -1,0 +1,12 @@
+# Sperrbildschirm wie Windows: nach 10 Minuten Inaktivität und immer nach dem Aufwachen
+[Daemon]
+Autolock=true
+Timeout=10
+LockOnResume=true
+LockGrace=0
+
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/ROAT/contents/images/3840x2160.png

@@ -1,0 +1,293 @@
+#!/usr/bin/python3 -I
+"""ROAT Defender – Virenschutz für ROAT OS (ClamAV).
+
+Unterbefehle:
+  waechter              überwacht den Downloads-Ordner und prüft jede neue Datei (Benutzerdienst)
+  scan [PFAD …]         prüft Pfade (ohne Angabe: der persönliche Ordner = Wochen-Scan)
+  status                Zustand als JSON (Signaturen, Dienste, letzte Prüfungen, Funde, Quarantäne)
+  quarantaene           Inhalt der Quarantäne als JSON
+  wiederherstellen ID   Datei aus der Quarantäne an den alten Ort zurücklegen
+  loeschen ID           Datei in der Quarantäne endgültig löschen
+
+Alles wird nur lokal protokolliert: ~/.local/share/roat-defender/
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+HOME = Path.home()
+DATEN = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local" / "share")) / "roat-defender"
+QUAR = DATEN / "quarantaene"
+FUNDE = DATEN / "funde.jsonl"
+PRUEF = DATEN / "pruefungen.jsonl"
+CLAMD_SOCKET = "/run/clamd.scan/clamd.sock"
+SIG_DIR = Path("/var/lib/clamav")
+AUSNAHMEN = [".local/share/Steam", ".steam", ".var/app/com.valvesoftware.Steam", ".cache",
+             ".local/share/roat-defender", ".var/app/com.heroicgameslauncher.hgl/config/heroic/tools"]
+
+
+def jetzt() -> str:
+    return dt.datetime.now().isoformat(timespec="seconds")
+
+
+def anlegen() -> None:
+    QUAR.mkdir(parents=True, exist_ok=True)
+    os.chmod(DATEN, 0o700)
+    os.chmod(QUAR, 0o700)
+
+
+def protokoll(datei: Path, eintrag: dict) -> None:
+    anlegen()
+    with open(datei, "a", encoding="utf-8") as f:
+        f.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
+
+
+def lesen(datei: Path, max_zeilen: int = 500) -> list[dict]:
+    try:
+        zeilen = datei.read_text(encoding="utf-8").splitlines()[-max_zeilen:]
+    except OSError:
+        return []
+    out = []
+    for z in zeilen:
+        try:
+            out.append(json.loads(z))
+        except ValueError:
+            continue
+    return out
+
+
+def melden(titel: str, text: str, dringend: bool = False) -> None:
+    args = ["notify-send", "-a", "ROAT Defender", "-i", "roat-defender"]
+    if dringend:
+        args += ["-u", "critical"]
+    try:
+        subprocess.run(args + [titel, text], timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def scanner(clamd: bool = True) -> list[str]:
+    """clamdscan (schnell, über den Dienst) – sonst clamscan (langsamer, ohne Dienst)."""
+    if clamd and Path(CLAMD_SOCKET).exists() and shutil.which("clamdscan"):
+        return ["clamdscan", "--fdpass", "--no-summary", "--infected"]
+    cmd = ["clamscan", "--recursive", "--no-summary", "--infected", "--cross-fs=no"]
+    for a in AUSNAHMEN:
+        cmd.append(f"--exclude-dir=^{HOME / a}")
+    return cmd
+
+
+def scannen(pfade: list[str]) -> list[tuple[str, str]]:
+    """Gibt [(datei, schadsoftware-name)] zurück."""
+    r = None
+    for mit_dienst in (True, False):
+        cmd = scanner(mit_dienst)
+        try:
+            r = subprocess.run(cmd + pfade, capture_output=True, text=True, timeout=6 * 3600)
+        except (OSError, subprocess.SubprocessError) as e:
+            if not mit_dienst:
+                raise RuntimeError(f"Virenscanner nicht startbar: {e}") from e
+            continue
+        if r.returncode in (0, 1) or cmd[0] == "clamscan":
+            break
+    if r is None or r.returncode not in (0, 1):
+        text = "" if r is None else (r.stderr or r.stdout).strip()[:500]
+        raise RuntimeError(text or "Virenscanner meldet einen Fehler")
+    funde = []
+    for zeile in r.stdout.splitlines():
+        if zeile.endswith(" FOUND") and ": " in zeile:
+            datei, rest = zeile.rsplit(": ", 1)
+            funde.append((datei, rest[:-6].strip()))
+    return funde
+
+
+def in_quarantaene(datei: str, name: str, quelle: str) -> dict:
+    anlegen()
+    qid = dt.datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+    ziel = QUAR / qid
+    eintrag = {"id": qid, "zeit": jetzt(), "datei": datei, "fund": name, "quelle": quelle}
+    try:
+        shutil.move(datei, ziel)
+        os.chmod(ziel, 0o000)
+        eintrag["status"] = "isoliert"
+    except OSError as e:
+        eintrag["status"] = f"nicht verschiebbar: {e}"
+    (QUAR / (qid + ".json")).write_text(json.dumps(eintrag, ensure_ascii=False), encoding="utf-8")
+    protokoll(FUNDE, eintrag)
+    return eintrag
+
+
+def befehl_scan(pfade: list[str], quelle: str = "manuell") -> int:
+    ziel = pfade or [str(HOME)]
+    start = time.time()
+    try:
+        funde = scannen(ziel)
+    except RuntimeError as e:
+        protokoll(PRUEF, {"zeit": jetzt(), "art": quelle, "pfade": ziel, "ergebnis": "fehler", "text": str(e)})
+        melden("Prüfung fehlgeschlagen", str(e))
+        print(e, file=sys.stderr)
+        return 2
+    for datei, name in funde:
+        e = in_quarantaene(datei, name, quelle)
+        melden("Bedrohung isoliert", f"{name}\n{datei}\n→ Quarantäne ({e['status']})", dringend=True)
+    protokoll(PRUEF, {"zeit": jetzt(), "art": quelle, "pfade": ziel, "ergebnis": "ok",
+                      "funde": len(funde), "dauer_s": round(time.time() - start)})
+    if quelle == "wochenscan":
+        melden("Wöchentliche Prüfung abgeschlossen",
+               "Keine Bedrohungen gefunden." if not funde else f"{len(funde)} Bedrohung(en) isoliert.")
+    print(json.dumps({"funde": len(funde)}))
+    return 1 if funde else 0
+
+
+def downloads_ordner() -> Path:
+    try:
+        r = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=5)
+        p = Path(r.stdout.strip())
+        if r.returncode == 0 and p.is_dir() and p != HOME:
+            return p
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for name in ("Downloads", "Download"):
+        if (HOME / name).is_dir():
+            return HOME / name
+    p = HOME / "Downloads"
+    p.mkdir(exist_ok=True)
+    return p
+
+
+def befehl_waechter() -> int:
+    ordner = downloads_ordner()
+    print(f"Echtzeitprüfung aktiv: {ordner}", flush=True)
+    cmd = ["inotifywait", "-m", "-r", "-q", "-e", "close_write", "-e", "moved_to", "--format", "%w%f", str(ordner)]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
+    assert proc.stdout is not None
+    for zeile in proc.stdout:
+        datei = zeile.rstrip("\n")
+        if not datei or datei.endswith((".part", ".crdownload", ".tmp", ".download")):
+            continue
+        time.sleep(0.5)  # Browser schließen die Datei teils in Schritten
+        if not os.path.isfile(datei):
+            continue
+        try:
+            funde = scannen([datei])
+        except RuntimeError as e:
+            print(f"Fehler bei {datei}: {e}", file=sys.stderr, flush=True)
+            continue
+        for d, name in funde:
+            e = in_quarantaene(d, name, "echtzeit")
+            melden("Bedrohung im Download-Ordner", f"{name}\n{os.path.basename(d)} wurde in die Quarantäne verschoben.",
+                   dringend=True)
+            print(f"Fund: {d} ({name}) → {e['status']}", flush=True)
+    return proc.wait()
+
+
+def signatur_stand() -> dict:
+    neueste = None
+    for f in list(SIG_DIR.glob("*.cvd")) + list(SIG_DIR.glob("*.cld")):
+        try:
+            m = f.stat().st_mtime
+        except OSError:
+            continue
+        neueste = m if neueste is None or m > neueste else neueste
+    if neueste is None:
+        return {"vorhanden": False, "alter_tage": None, "stand": None}
+    return {"vorhanden": True, "stand": dt.datetime.fromtimestamp(neueste).isoformat(timespec="minutes"),
+            "alter_tage": round((time.time() - neueste) / 86400, 1)}
+
+
+def dienst(name: str, benutzer: bool = False) -> str:
+    cmd = ["systemctl"] + (["--user"] if benutzer else []) + ["is-active", name]
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.strip() or "unbekannt"
+    except (OSError, subprocess.SubprocessError):
+        return "unbekannt"
+
+
+def quarantaene_liste() -> list[dict]:
+    out = []
+    for meta in sorted(QUAR.glob("*.json")) if QUAR.exists() else []:
+        try:
+            out.append(json.loads(meta.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    return out
+
+
+def befehl_status() -> int:
+    pruef = lesen(PRUEF, 200)
+    daten = {
+        "signaturen": signatur_stand(),
+        "clamd": dienst("clamd@scan.service"),
+        "signatur_update": dienst("roat-freshclam.timer"),
+        "echtzeit": dienst("roat-defender-waechter.service", benutzer=True),
+        "wochenscan": dienst("roat-defender-wochenscan.timer", benutzer=True),
+        "downloads": str(downloads_ordner()),
+        "letzte_pruefungen": pruef[-10:],
+        "letzter_wochenscan": next((p for p in reversed(pruef) if p.get("art") == "wochenscan"), None),
+        "funde": lesen(FUNDE, 200)[-50:],
+        "quarantaene": quarantaene_liste(),
+    }
+    print(json.dumps(daten, ensure_ascii=False, indent=1))
+    return 0
+
+
+def befehl_wiederherstellen(qid: str, loeschen: bool) -> int:
+    if not qid.replace("-", "").isalnum():
+        print("Ungültige Kennung.", file=sys.stderr)
+        return 2
+    datei, meta = QUAR / qid, QUAR / (qid + ".json")
+    if not meta.exists():
+        print("Nicht in der Quarantäne.", file=sys.stderr)
+        return 2
+    eintrag = json.loads(meta.read_text(encoding="utf-8"))
+    if loeschen:
+        if datei.exists():
+            os.chmod(datei, 0o600)
+            datei.unlink()
+        meta.unlink()
+        protokoll(FUNDE, {**eintrag, "zeit": jetzt(), "status": "gelöscht"})
+        print("Endgültig gelöscht.")
+        return 0
+    ziel = Path(eintrag["datei"])
+    if ziel.exists():
+        ziel = ziel.with_name(ziel.name + ".wiederhergestellt")
+    os.chmod(datei, 0o600)
+    shutil.move(str(datei), ziel)
+    meta.unlink()
+    protokoll(FUNDE, {**eintrag, "zeit": jetzt(), "status": f"wiederhergestellt nach {ziel}"})
+    print(f"Wiederhergestellt: {ziel}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("-h", "--help", "hilfe"):
+        print(__doc__)
+        return 0
+    cmd, rest = argv[0], argv[1:]
+    if cmd == "waechter":
+        return befehl_waechter()
+    if cmd == "scan":
+        quelle = "manuell"
+        if rest[:1] == ["--wochenscan"]:
+            quelle, rest = "wochenscan", rest[1:]
+        return befehl_scan(rest, quelle)
+    if cmd == "status":
+        return befehl_status()
+    if cmd == "quarantaene":
+        print(json.dumps(quarantaene_liste(), ensure_ascii=False, indent=1))
+        return 0
+    if cmd in ("wiederherstellen", "loeschen") and len(rest) == 1:
+        return befehl_wiederherstellen(rest[0], cmd == "loeschen")
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

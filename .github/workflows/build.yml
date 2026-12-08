@@ -1,0 +1,155 @@
+---
+# ROAT OS bauen: wöchentlich automatisch auf aktuellem Bazzite und bei jeder Änderung im Repository.
+# Ein fehlgeschlagener Bau veröffentlicht nichts – die PCs behalten das letzte funktionierende Image.
+name: ROAT OS bauen
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  schedule:
+    - cron: '17 3 * * 6'   # jeden Samstag 03:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  pruefen:
+    name: Prüfungen (Skripte, Konfiguration, Programme)
+    uses: ./.github/workflows/pruefen.yml
+
+  bauen:
+    name: Image ${{ matrix.image }}
+    needs: pruefen
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: roat-os-nvidia
+            base: ghcr.io/ublue-os/bazzite-nvidia-open:stable
+            flavor: nvidia
+          - image: roat-os
+            base: ghcr.io/ublue-os/bazzite:stable
+            flavor: main
+    env:
+      IMAGE_NAME: ${{ matrix.image }}
+      VEROEFFENTLICHEN: ${{ github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    steps:
+      - name: Quellen holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Speicherplatz schaffen
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+
+      - name: cosign installieren
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+
+      - name: Öffentlichen Signaturschlüssel ableiten
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ''
+        run: |
+          if [[ -n "${COSIGN_PRIVATE_KEY}" ]]; then
+            cosign public-key --key env://COSIGN_PRIVATE_KEY > keys/cosign.pub
+            echo "Signaturschlüssel vorhanden – Image wird signiert und prüft Signaturen."
+          else
+            echo "::warning title=Signaturschlüssel fehlt::Secret SIGNING_SECRET ist nicht gesetzt. Das Image wird gebaut, aber nicht signiert (Installationsanleitung, Schritt 1)."
+          fi
+
+      - name: Image bauen
+        run: |
+          set -euo pipefail
+          DATUM="$(date -u +%Y%m%d)"
+          echo "DATUM=${DATUM}" >> "${GITHUB_ENV}"
+          podman build \
+            --pull=newer \
+            --build-arg BASE_IMAGE="${{ matrix.base }}" \
+            --build-arg IMAGE_NAME="${IMAGE_NAME}" \
+            --build-arg IMAGE_VENDOR="${{ github.repository_owner }}" \
+            --build-arg IMAGE_FLAVOR="${{ matrix.flavor }}" \
+            --label org.opencontainers.image.title="${IMAGE_NAME}" \
+            --label org.opencontainers.image.description="ROAT OS – Bazzite mit Windows-10-Bedienung, offline ab Werk" \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
+            --label org.opencontainers.image.version="latest.${DATUM}" \
+            --label org.opencontainers.image.revision="${{ github.sha }}" \
+            --label org.opencontainers.image.created="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --label containers.bootc=1 \
+            --tag "${IMAGE_NAME}:latest" \
+            --file Containerfile .
+
+      - name: Für kleine Updates aufteilen (Rechunk)
+        run: |
+          set -euxo pipefail
+          GRAPHROOT="$(podman info --format '{{.Store.GraphRoot}}')"
+          podman run --rm --pull=never --privileged \
+            --mount=type=image,src="${IMAGE_NAME}:latest",target=/rpm-ostree \
+            --mount=type=bind,src="${GRAPHROOT}",target=/run/host-container-storage,rw \
+            --mount=type=tmpfs,target=/run/rpm-ostree-storage \
+            --entrypoint /usr/bin/rpm-ostree \
+            "localhost/${IMAGE_NAME}:latest" \
+            compose build-chunked-oci \
+            --max-layers 127 \
+            --format-version=2 \
+            --bootc \
+            --rootfs /rpm-ostree \
+            --output "containers-storage:[overlay@/run/host-container-storage+/run/rpm-ostree-storage]localhost/${IMAGE_NAME}:latest"
+
+      - name: Bei GitHub anmelden
+        if: env.VEROEFFENTLICHEN == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Veröffentlichen
+        id: push
+        if: env.VEROEFFENTLICHEN == 'true'
+        run: |
+          set -euo pipefail
+          ZIEL="${IMAGE_REGISTRY,,}/${IMAGE_NAME}"
+          for tag in latest "latest.${DATUM}" "${DATUM}"; do
+            podman push --digestfile=/tmp/digest "localhost/${IMAGE_NAME}:latest" "${ZIEL}:${tag}"
+          done
+          echo "digest=$(cat /tmp/digest)" >> "${GITHUB_OUTPUT}"
+          echo "ZIEL=${ZIEL}" >> "${GITHUB_ENV}"
+
+      - name: Signieren
+        if: env.VEROEFFENTLICHEN == 'true'
+        env:
+          COSIGN_EXPERIMENTAL: 'false'
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ''
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          if [[ -z "${COSIGN_PRIVATE_KEY}" ]]; then
+            echo "::warning title=Nicht signiert::${ZIEL}@${DIGEST} ist veröffentlicht, aber nicht signiert."
+            exit 0
+          fi
+          cosign sign -y --new-bundle-format=false --use-signing-config=false \
+            --key env://COSIGN_PRIVATE_KEY "${ZIEL}@${DIGEST}"
+
+      - name: Zusammenfassung
+        if: always()
+        run: |
+          {
+            echo "### ${IMAGE_NAME}"
+            echo "- Basis: \`${{ matrix.base }}\`"
+            echo "- Ergebnis: **${{ job.status }}**"
+            [[ -n "${ZIEL:-}" ]] && echo "- Veröffentlicht: \`${ZIEL}:latest\` und \`${ZIEL}:${DATUM:-}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"

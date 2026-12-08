@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+# ROAT OS – TeamViewer nur bei Bedarf: Dienst starten (Passwortabfrage), Programm öffnen, danach Dienst wieder beenden.
+set -u
+TV=/usr/lib/opt/teamviewer/tv_bin/script/teamviewer
+[[ -x "${TV}" ]] || TV="$(command -v teamviewer || true)"
+if [[ -z "${TV}" ]]; then
+    notify-send -a "ROAT OS" "TeamViewer" "TeamViewer ist in diesem Image nicht enthalten."
+    exit 1
+fi
+if ! systemctl is-active --quiet teamviewerd.service; then
+    pkexec systemctl start teamviewerd.service || exit 1
+fi
+"${TV}" "$@"
+if ! pgrep -u "$(id -u)" -f 'TeamViewer' >/dev/null; then
+    pkexec systemctl stop teamviewerd.service >/dev/null 2>&1 || true
+fi

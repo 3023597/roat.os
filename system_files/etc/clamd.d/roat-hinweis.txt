@@ -1,0 +1,2 @@
+Die ROAT-Einstellungen für clamd stehen in /etc/clamd.d/scan.conf (beim Bau gesetzt):
+LocalSocket /run/clamd.scan/clamd.sock, Socket für alle Benutzer lesbar, Steam-Ordner ausgenommen.

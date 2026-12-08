@@ -1,0 +1,59 @@
+---
+# Schnelle Prüfungen ohne Image-Bau: Skripte, Konfigurationsdateien, Python-Programme, .NET-Programme mit Tests.
+# Läuft auf jedem Zweig und vor jedem Image-Bau.
+name: Prüfungen
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  statisch:
+    name: Skripte und Konfiguration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Werkzeuge
+        run: sudo apt-get update -q && sudo apt-get install -y -q shellcheck yamllint desktop-file-utils python3-tk xvfb
+      - name: Statische Prüfungen
+        run: python3 tests/statisch.py
+
+  python:
+    name: Python-Programme
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Abhängigkeiten
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q python3-tk xvfb libxkbcommon-x11-0 libxcb-cursor0 libegl1 libportaudio2
+          python3 -m pip install --user --break-system-packages "PySide6==6.10.*" pillow cryptography netaddr
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: xvfb-run -a python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+  dotnet:
+    name: LocalTune und ROAT's Sidebar (.NET)
+    runs-on: ubuntu-24.04
+    if: hashFiles('apps/localtune/LocalTune.Linux/LocalTune.Linux.csproj') != ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Bauen
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          dotnet build apps/localtune/LocalTune.Linux/LocalTune.Linux.csproj -c Release
+          dotnet build apps/sidebar/RoatSidebar.Linux/RoatSidebar.Linux.csproj -c Release
+      - name: Tests
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          dotnet test apps/localtune/LocalTune.Tests/LocalTune.Tests.csproj -c Release --logger "console;verbosity=normal"
+          dotnet test apps/sidebar/RoatSidebar.Tests/RoatSidebar.Tests.csproj -c Release --logger "console;verbosity=normal"

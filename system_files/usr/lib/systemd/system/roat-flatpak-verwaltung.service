@@ -1,0 +1,13 @@
+[Unit]
+Description=ROAT OS: Programme (Flatpaks) bereitstellen
+Wants=network-online.target
+After=network-online.target opensnitch.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/roat/flatpak-verwaltung
+Nice=10
+TimeoutStartSec=2h
+
+[Install]
+WantedBy=multi-user.target

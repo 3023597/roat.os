@@ -1,0 +1,5 @@
+# Absturzberichte nie nach außen senden
+[General]
+ShowOnlyBacktraces=true
+[Sentry]
+Enabled=false

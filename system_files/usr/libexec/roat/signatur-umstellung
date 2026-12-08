@@ -1,0 +1,30 @@
+#!/usr/bin/bash
+# ROAT OS – nach „bootc switch“ auf ein unsigniertes ROAT-Image automatisch auf die signierte Variante umstellen.
+# Greift nur, wenn das Image einen Signaturschlüssel enthält (/etc/pki/containers/roat-os.pub).
+set -uo pipefail
+[[ -f /etc/pki/containers/roat-os.pub ]] || { echo "Kein ROAT-Schlüssel im Image – nichts zu tun."; exit 0; }
+command -v bootc >/dev/null || exit 0
+
+status="$(bootc status --format=json 2>/dev/null)" || exit 0
+bild="$(jq -r '.spec.image.image // empty' <<<"${status}")"
+transport="$(jq -r '.spec.image.transport // empty' <<<"${status}")"
+signiert="$(jq -r '.spec.image.signature // empty' <<<"${status}")"
+
+[[ "${bild}" == ghcr.io/3023597/roat-os* ]] || exit 0
+[[ "${transport}" == "registry" ]] || exit 0
+if [[ -n "${signiert}" && "${signiert}" != "null" && "${signiert}" != "insecure" ]]; then
+    echo "Signaturprüfung ist bereits aktiv."
+    exit 0
+fi
+# Nur umstellen, wenn kein anderes Update schon vorgemerkt ist
+if [[ "$(jq -r '.status.staged // empty' <<<"${status}")" != "" ]]; then
+    echo "Es ist bereits ein Update vorgemerkt – Umstellung beim nächsten Start."
+    exit 0
+fi
+echo "Stelle ${bild} auf signierte Updates um …"
+if bootc switch --enforce-container-sigpolicy "${bild}"; then
+    echo "Signierte Variante vorgemerkt – aktiv nach dem nächsten Neustart."
+else
+    echo "Umstellung nicht möglich (noch keine signierte Version veröffentlicht?) – nächster Versuch beim nächsten Start." >&2
+fi
+exit 0

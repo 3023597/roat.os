@@ -1,0 +1,43 @@
+#!/usr/bin/python3 -I
+"""ROAT OS – PIN-Prüfung für die Anmeldung und den Sperrbildschirm (aufgerufen von pam_exec).
+
+pam_exec übergibt den Benutzernamen in PAM_USER und die Eingabe auf stdin (expose_authtok).
+Rückgabe 0 = PIN stimmt → Anmeldung erlaubt. Alles andere → PAM fragt wie gewohnt das Passwort ab.
+Die PIN liegt nie im Klartext vor, nur als scrypt-Prüfwert in /var/lib/roat/pin/<benutzer>.
+"""
+import base64
+import hashlib
+import hmac
+import os
+import re
+import sys
+
+PIN_DIR = "/var/lib/roat/pin"
+
+
+def main() -> int:
+    user = os.environ.get("PAM_USER", "")
+    if not re.fullmatch(r"[a-z_][a-z0-9_.-]{0,31}", user):
+        return 1
+    try:
+        raw = sys.stdin.buffer.read(256)
+    except OSError:
+        return 1
+    pin = raw.split(b"\0", 1)[0].strip(b"\r\n")
+    if not re.fullmatch(rb"[0-9]{4,12}", pin):
+        return 1  # keine PIN-Form → normales Passwort prüfen lassen
+    try:
+        with open(os.path.join(PIN_DIR, user), encoding="ascii") as f:
+            line = f.read(512).strip()
+        algo, n, r, p, salt, soll = line.split("$")
+        if algo != "scrypt":
+            return 1
+        ist = hashlib.scrypt(pin, salt=base64.b64decode(salt), n=int(n), r=int(r), p=int(p),
+                             maxmem=64 * 1024 * 1024, dklen=32)
+    except (OSError, ValueError):
+        return 1
+    return 0 if hmac.compare_digest(ist, base64.b64decode(soll)) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

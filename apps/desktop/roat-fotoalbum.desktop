@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Fotoalbum
+GenericName=Bildbetrachter
+Comment=Fotos ansehen – Raster, Vollbild, Zoom, Diashow
+Exec=roat-fotoalbum %f
+Icon=roat-fotoalbum
+Terminal=false
+Categories=X-ROAT-Software;
+MimeType=image/jpeg;image/png;image/bmp;image/gif;image/tiff;image/webp;
+StartupWMClass=Fotoalbum
+Keywords=Fotos;Bilder;Album;

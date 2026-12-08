@@ -1,0 +1,11 @@
+[Unit]
+Description=ROAT Defender: Virensignaturen einmal pro Woche aktualisieren
+
+[Timer]
+OnBootSec=3min
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

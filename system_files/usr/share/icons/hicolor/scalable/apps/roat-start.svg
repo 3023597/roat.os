@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- ROAT-Startsymbol: Kompassrose im Kreis (eigenes Motiv) -->
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#dfe6ea" stroke-width="4"/>
+  <polygon points="32,9 39,32 32,55 25,32" fill="#dfe6ea"/>
+  <polygon points="9,32 32,26 55,32 32,38" fill="#9fb0b8"/>
+  <circle cx="32" cy="32" r="4" fill="#4A5459" stroke="#dfe6ea" stroke-width="2"/>
+</svg>

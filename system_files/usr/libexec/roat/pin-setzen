@@ -1,0 +1,67 @@
+#!/usr/bin/python3 -I
+"""ROAT OS – PIN für einen Benutzer festlegen oder entfernen (läuft über pkexec als root).
+
+Aufruf:  pkexec /usr/libexec/roat/pin-setzen <benutzer>          (neue PIN auf stdin, 4–12 Ziffern)
+         pkexec /usr/libexec/roat/pin-setzen <benutzer> --entfernen
+Nur der angemeldete Benutzer selbst (PKEXEC_UID) darf seine PIN setzen.
+"""
+import base64
+import hashlib
+import os
+import pwd
+import re
+import secrets
+import sys
+
+PIN_DIR = "/var/lib/roat/pin"
+
+
+def fehler(text: str) -> int:
+    print(text, file=sys.stderr)
+    return 1
+
+
+def main() -> int:
+    if os.geteuid() != 0:
+        return fehler("Muss über pkexec laufen.")
+    if len(sys.argv) < 2 or not re.fullmatch(r"[a-z_][a-z0-9_.-]{0,31}", sys.argv[1]):
+        return fehler("Ungültiger Benutzername.")
+    user = sys.argv[1]
+    try:
+        pw = pwd.getpwnam(user)
+    except KeyError:
+        return fehler("Benutzer unbekannt.")
+    aufrufer = os.environ.get("PKEXEC_UID")
+    if aufrufer is not None and int(aufrufer) != pw.pw_uid:
+        return fehler("Nur der Benutzer selbst darf seine PIN ändern.")
+    os.makedirs(PIN_DIR, mode=0o711, exist_ok=True)
+    os.chmod(PIN_DIR, 0o711)
+    ziel = os.path.join(PIN_DIR, user)
+    if "--entfernen" in sys.argv[2:]:
+        try:
+            os.remove(ziel)
+        except FileNotFoundError:
+            pass
+        print("PIN entfernt.")
+        return 0
+    pin = sys.stdin.buffer.read(64).strip()
+    if not re.fullmatch(rb"[0-9]{4,12}", pin):
+        return fehler("Die PIN muss aus 4 bis 12 Ziffern bestehen.")
+    n, r, p = 2 ** 15, 8, 1
+    salt = secrets.token_bytes(16)
+    wert = hashlib.scrypt(pin, salt=salt, n=n, r=r, p=p, maxmem=64 * 1024 * 1024, dklen=32)
+    zeile = "$".join(["scrypt", str(n), str(r), str(p),
+                      base64.b64encode(salt).decode(), base64.b64encode(wert).decode()])
+    tmp = ziel + ".neu"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o400)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(zeile + "\n")
+    os.chown(tmp, pw.pw_uid, 0)
+    os.chmod(tmp, 0o400)
+    os.replace(tmp, ziel)
+    print("PIN gespeichert.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
