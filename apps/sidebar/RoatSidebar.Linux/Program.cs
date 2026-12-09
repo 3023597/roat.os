@@ -21,6 +21,7 @@ public sealed class App : Application
         {
             var cfg = SidebarConfig.Load();
             var w = new SidebarWindow(cfg);
+            w.PrepareDock();   // vor dem ersten Anzeigen, sonst ignoriert der Fenstermanager den Dock-Typ
             desktop.MainWindow = w;
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         }

@@ -63,14 +63,15 @@ public sealed class SidebarWindow : Window
         double scale = screen.Scaling;
         int w = (int)Math.Round(_cfg.SidebarWidth * scale);
         bool right = _cfg.Edge == "Right";
-        var full = screen.Bounds;
         Width = _cfg.SidebarWidth;
         Height = area.Height / scale;
         Position = new PixelPoint(right ? area.Right - w : area.X, area.Y);
         _xid = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         if (_cfg.DockMode == "AppBar" && _xid != IntPtr.Zero)
         {
-            int fromEdge = right ? full.Right - (area.Right - w) : area.X + w - full.X;
+            // Struts zählen vom Rand des gesamten Desktops (alle Monitore), nicht vom einzelnen Monitor
+            int links = Screens.All.Min(s => s.Bounds.X), rechts = Screens.All.Max(s => s.Bounds.Right);
+            int fromEdge = right ? rechts - (area.Right - w) : area.X + w - links;
             X11Dock.Reserve(_xid, right, fromEdge, area.Y, area.Bottom - 1);
         }
         else X11Dock.Release(_xid);
