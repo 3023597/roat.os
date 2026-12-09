@@ -109,3 +109,38 @@ class SteamTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MonitorZuordnungTest(unittest.TestCase):
+    ERKANNT = [{"anschluss": "DP-1", "name": "GSM LG TV", "verbunden": True},
+               {"anschluss": "DP-2", "name": "MSI Beispiel 27", "verbunden": True},
+               {"anschluss": "HDMI-A-1", "name": "TCL", "verbunden": True}]
+
+    def test_modellname_vor_anschlussart_reihenfolge_egal(self):
+        # Der erste Wunsch hat keinen passenden Namen und nur „DP“ – er darf erst zum Schluss den übrig
+        # gebliebenen DP-Anschluss bekommen, nicht vorher einen beliebigen.
+        wuensche = [{"modell": "Unbekannt", "anschluss": "DP"},
+                    {"modell": "Beispiel 27", "anschluss": "DP"},
+                    {"modell": "TCL", "anschluss": "HDMI"}]
+        self.assertEqual(S.monitore_zuordnen(wuensche, self.ERKANNT), ["DP-1", "DP-2", "HDMI-A-1"])
+
+    def test_kscreen_befehle(self):
+        wuensche = [{"modell": "TCL", "anschluss": "HDMI", "aufloesung": "3840x2160", "hz": 60, "skalierung": 1.15,
+                     "position": [0, 0], "primaer": True},
+                    {"modell": "Beispiel 27", "anschluss": "DP", "aufloesung": "1920x1080", "hz": 60,
+                     "skalierung": 1.15, "drehung": "right", "position": [3200, 120]},
+                    {"modell": "LG", "anschluss": "DP", "aktiv": False}]
+        aufrufe = []
+        with mock.patch.object(S, "monitore_erkennen", return_value=self.ERKANNT), \
+                mock.patch.object(S.shutil, "which", return_value="/usr/bin/kscreen-doctor"), \
+                mock.patch.object(S, "lauf", side_effect=lambda cmd, **k: (aufrufe.append(cmd), (0, ""))[1]):
+            ok, text = S.monitore_anwenden(wuensche)
+        self.assertTrue(ok, text)
+        args = aufrufe[0][1:]
+        self.assertIn("output.HDMI-A-1.mode.3840x2160@60", args)
+        self.assertIn("output.HDMI-A-1.scale.1.15", args)
+        self.assertIn("output.HDMI-A-1.priority.1", args)
+        self.assertIn("output.DP-2.rotation.right", args)
+        self.assertIn("output.DP-2.position.3200,120", args)
+        self.assertIn("output.DP-1.disable", args)
+        self.assertNotIn("output.DP-1.enable", args)

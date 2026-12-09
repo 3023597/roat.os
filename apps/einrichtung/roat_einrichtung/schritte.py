@@ -73,18 +73,36 @@ def monitore_erkennen() -> list[dict]:
     return [m for m in out if m["verbunden"]]
 
 
-def monitor_zuordnen(wunsch: dict, erkannt: list[dict], vergeben: set) -> str | None:
+def monitor_zuordnen(wunsch: dict, erkannt: list[dict], vergeben: set, nur_modell: bool = False) -> str | None:
     modell = (wunsch.get("modell") or "").lower()
     art = (wunsch.get("anschluss") or "").upper()
     kandidaten = [m for m in erkannt if m["anschluss"] not in vergeben]
     for m in kandidaten:
         if modell and modell in m["name"].lower():
             return m["anschluss"]
+    if nur_modell:
+        return None
     for m in kandidaten:  # Rückfall: über die Anschlussart (z. B. einziger HDMI-Anschluss)
         if art and m["anschluss"].upper().startswith(art) and sum(
                 x["anschluss"].upper().startswith(art) for x in kandidaten) == 1:
             return m["anschluss"]
     return None
+
+
+def monitore_zuordnen(wuensche: list[dict], erkannt: list[dict]) -> list[str | None]:
+    """Erst alle Monitore über den Modellnamen zuordnen, dann die übrigen über die Anschlussart.
+    So kann ein später im Profil stehender Monitor mit eindeutigem Namen einem früheren nicht den
+    Anschluss „wegnehmen“, und die Reihenfolge im Profil spielt keine Rolle."""
+    vergeben: set = set()
+    ergebnis: list[str | None] = [None] * len(wuensche)
+    for nur_modell in (True, False):
+        for i, w in enumerate(wuensche):
+            if ergebnis[i] is None:
+                a = monitor_zuordnen(w, erkannt, vergeben, nur_modell=nur_modell)
+                if a:
+                    ergebnis[i] = a
+                    vergeben.add(a)
+    return ergebnis
 
 
 def monitore_anwenden(wuensche: list[dict]) -> Ergebnis:
@@ -93,13 +111,11 @@ def monitore_anwenden(wuensche: list[dict]) -> Ergebnis:
     erkannt = monitore_erkennen()
     if not erkannt:
         return False, "Keine Monitore erkannt."
-    args, vergeben, notizen = [], set(), []
-    for w in wuensche:
-        a = monitor_zuordnen(w, erkannt, vergeben)
+    args, notizen = [], []
+    for w, a in zip(wuensche, monitore_zuordnen(wuensche, erkannt)):
         if not a:
             notizen.append(f"„{w.get('modell')}“ nicht angeschlossen")
             continue
-        vergeben.add(a)
         if not w.get("aktiv", True):
             args.append(f"output.{a}.disable")
             continue
