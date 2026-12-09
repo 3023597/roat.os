@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LocalTune
+GenericName=Musikplayer
+Comment=Lokaler Musikplayer für große MP3-Sammlungen
+Exec=roat-localtune
+Icon=roat-localtune
+Terminal=false
+Categories=X-ROAT-Software;
+StartupWMClass=LocalTune
+Keywords=Musik;MP3;Player;Playlist;

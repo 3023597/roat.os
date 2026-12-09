@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ROAT's Sidebar
+GenericName=Gadget-Leiste
+Comment=Wetter, Uhr, Systemauslastung und Schnellstart am Bildschirmrand
+Exec=roat-sidebar
+Icon=roat-sidebar
+Terminal=false
+Categories=X-ROAT-Software;
+StartupWMClass=roat-sidebar
