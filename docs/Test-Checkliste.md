@@ -34,10 +34,10 @@ Abkürzungen: **K** = Konsole (Startmenü → Konsole), **E** = ROAT-Einrichtung
 
 | # | Prüfung | Erwartet | ✅/❌ | Notiz |
 |---|---|---|---|---|
-| C1 | Hauptbildschirm | 3840×2160 @ 60 Hz, Skalierung 115 %, Taskleiste hier | | |
-| C2 | Zweiter Monitor | hochkant, richtig herum, 115 %, rechts daneben, Kanten wie unter Windows | | |
-| C3 | Dritter Monitor (TV) | aus | | |
-| C4 | Steht der Hochkant-Monitor auf dem Kopf? | Falls ja: Notiz – Einstellungen → Anzeige → Ausrichtung umstellen und E → als Profil speichern | | |
+| C1 | Hauptbildschirm | Auflösung, Bildwiederholrate und Skalierung wie im Profil, Taskleiste hier | | |
+| C2 | Weitere Monitore | Drehung, Skalierung und Anordnung wie im Profil, Kanten wie unter Windows | | |
+| C3 | Im Profil ausgeschaltete Monitore | aus | | |
+| C4 | Steht ein gedrehter Monitor auf dem Kopf? | Falls ja: Notiz – Einstellungen → Anzeige → Ausrichtung umstellen und E → als Profil speichern | | |
 | C5 | Spiel im Vollbild auf dem Hauptbildschirm | richtige Auflösung, kein Flackern | | |
 
 ## D. Sound

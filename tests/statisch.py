@@ -129,8 +129,6 @@ VERBOTEN = [
     (re.compile(r"192\.168\.178\.\d"), "Heimnetz-Adresse"),
     (re.compile(r"\\\\Server\\[a-z]\b", re.I), "Servername mit Freigabe"),
     (re.compile(r"//Server/[a-z]\b"), "Server-Freigabe"),
-***REMOVED***
-***REMOVED***
     (re.compile(r"-----BEGIN (ENCRYPTED )?(SIGSTORE |COSIGN )?PRIVATE KEY"), "privater Schlüssel"),
 ]
 AUSNAHMEN = {"tests/statisch.py"}
