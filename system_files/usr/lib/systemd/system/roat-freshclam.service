@@ -6,7 +6,7 @@ After=network-online.target opensnitch.service
 [Service]
 Type=oneshot
 # Beim Start nur, wenn noch keine oder über 7 Tage alte Signaturen da sind – sonst nur einmal pro Woche
-ExecCondition=/usr/bin/bash -c 'f=$(ls -t /var/lib/clamav/daily.c[lv]d 2>/dev/null | head -n1); [[ -z "$f" ]] || [[ -n "$(find "$f" -mtime +6)" ]]'
+ExecCondition=/usr/bin/bash -c 'f=$$(ls -t /var/lib/clamav/daily.c[lv]d 2>/dev/null | head -n1); [[ -z "$$f" ]] || [[ -n "$$(find "$$f" -mtime +6)" ]]'
 ExecStart=/usr/bin/freshclam --quiet --foreground
 ExecStartPost=-/usr/bin/systemctl restart clamd@scan.service
 Nice=10
