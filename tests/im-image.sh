@@ -53,9 +53,21 @@ if ! command -v Xvfb >/dev/null 2>&1; then
     dnf -y -q install xorg-x11-server-Xvfb >/dev/null 2>&1 || echo "  hinweis Xvfb nicht installierbar"
 fi
 if command -v Xvfb >/dev/null 2>&1; then
-    Xvfb :77 -screen 0 1920x1080x24 -nolisten tcp >/dev/null 2>&1 &
-    XPID=$!
-    sleep 2
+    # Virtuellen Bildschirm starten; im Nvidia-Image kann die GLX-Erweiterung fehlen → dann ohne GLX
+    XPID=""
+    for extra in "" "-extension GLX"; do
+        # shellcheck disable=SC2086
+        Xvfb :77 -screen 0 1920x1080x24 -nolisten tcp ${extra} >/tmp/xvfb.log 2>&1 &
+        XPID=$!
+        for _ in $(seq 1 20); do [[ -S /tmp/.X11-unix/X77 ]] && break; sleep 0.5; done
+        if [[ -S /tmp/.X11-unix/X77 ]] && kill -0 "${XPID}" 2>/dev/null; then
+            echo "  virtueller Bildschirm läuft ${extra:+(${extra})}"
+            break
+        fi
+        echo "  hinweis Xvfb ${extra:-mit GLX} startet nicht:"; tail -n 5 /tmp/xvfb.log | sed 's/^/          /'
+        kill "${XPID}" 2>/dev/null; rm -f /tmp/.X11-unix/X77 /tmp/.X77-lock; XPID=""
+    done
+    [[ -n "${XPID}" ]] || nein "virtueller Bildschirm startet nicht"
     export DISPLAY=:77 XDG_RUNTIME_DIR=/tmp/xdg-run QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
     mkdir -p "${XDG_RUNTIME_DIR}" && chmod 700 "${XDG_RUNTIME_DIR}"
     for app in roat-fotoalbum roat-happyview roat-wetter roat-defender-gui roat-einrichtung roat-spiele-import \
