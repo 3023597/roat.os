@@ -30,6 +30,9 @@ jobs:
         with:
           remove-codeql: true
 
+      - name: Bei GitHub anmelden (falls das Image noch nicht öffentlich ist)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
       - name: ISO bauen
         id: bau
         uses: osbuild/bootc-image-builder-action@8661cd3832544ad68c12dcde8681b13ab0f56a8d # main
@@ -38,7 +41,9 @@ jobs:
           config-file: ./disk_config/iso-${{ inputs.variante }}.toml
           image: ghcr.io/${{ github.repository_owner }}/${{ inputs.variante }}:latest
           types: anaconda-iso
-          additional-args: --use-librepo=True
+          chown: 1001:1001
+          # Bazzite gibt kein Standard-Dateisystem vor → wie Bazzite selbst: btrfs
+          additional-args: --use-librepo=True --rootfs btrfs
 
       - name: Größe anzeigen
         run: find "${{ steps.bau.outputs.output-directory }}" -name '*.iso' -exec ls -lh {} \; | tee -a "${GITHUB_STEP_SUMMARY}"
