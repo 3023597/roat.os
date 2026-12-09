@@ -59,7 +59,22 @@ jobs:
         env:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
         run: |
-          dotnet test apps/localtune/LocalTune.Tests/LocalTune.Tests.csproj -c Release --logger "console;verbosity=normal"
+          # Die LocalTune-Kerntests sind mit Windows-Pfaden geschrieben und laufen im Job darunter.
           if [[ -f apps/sidebar/RoatSidebar.Tests/RoatSidebar.Tests.csproj ]]; then
             dotnet test apps/sidebar/RoatSidebar.Tests/RoatSidebar.Tests.csproj -c Release --logger "console;verbosity=normal"
           fi
+
+  localtune-kern:
+    name: LocalTune-Kern (Tests unter Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@v4
+        if: hashFiles('apps/localtune/LocalTune.Tests/LocalTune.Tests.csproj') != ''
+        with:
+          dotnet-version: '10.0.x'
+      - name: Tests
+        if: hashFiles('apps/localtune/LocalTune.Tests/LocalTune.Tests.csproj') != ''
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: dotnet test apps/localtune/LocalTune.Tests/LocalTune.Tests.csproj -c Release --logger "console;verbosity=normal"
