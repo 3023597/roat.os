@@ -54,6 +54,20 @@ jobs:
           if [[ -f apps/sidebar/RoatSidebar.Linux/RoatSidebar.Linux.csproj ]]; then
             dotnet build apps/sidebar/RoatSidebar.Linux/RoatSidebar.Linux.csproj -c Release
           fi
+      - name: LocalTune-Wiedergabe (FFmpeg → PulseAudio, ohne Oberfläche)
+        if: hashFiles('apps/localtune/LocalTune.Linux/LocalTune.Linux.csproj') != ''
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg pulseaudio libpulse0 >/dev/null
+          pulseaudio -D --exit-idle-time=-1 --log-target=stderr
+          pactl load-module module-null-sink sink_name=test >/dev/null
+          pactl set-default-sink test
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=12" -ac 2 -b:a 192k /tmp/test.mp3
+          dotnet run --project apps/localtune/LocalTune.Linux/LocalTune.Linux.csproj -c Release --no-build \
+            -- --selbsttest-wiedergabe /tmp/test.mp3
+
       - name: Tests
         if: hashFiles('apps/localtune/LocalTune.Linux/LocalTune.Linux.csproj') != ''
         env:
