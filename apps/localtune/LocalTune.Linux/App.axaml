@@ -5,7 +5,7 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
-    <Style Selector="Window, TextBlock, TextBox, Button, ToggleButton, ListBoxItem, DataGridCell, MenuItem">
+    <Style Selector="Window">
       <Setter Property="FontFamily" Value="Selawik, Segoe UI, Noto Sans, sans-serif"/>
     </Style>
   </Application.Styles>
