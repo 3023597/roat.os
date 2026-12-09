@@ -51,6 +51,24 @@ class PinTest(unittest.TestCase):
     def test_passwort_statt_pin_faellt_durch(self):
         self.assertEqual(self.pruefen(b"geheimesPasswort\0"), 1)
 
+    def test_sperre_nach_fuenf_fehlversuchen(self):
+        Path(self.tmp.name, "robert.zaehler").write_text("0 0\n")
+        for _ in range(5):
+            self.assertEqual(self.pruefen(b"0000\0"), 1)
+        self.assertEqual(self.pruefen(b"4711\0"), 1)  # richtige PIN, aber gesperrt
+        # Sperre abgelaufen (Zeit vordrehen) → richtige PIN geht und setzt den Zähler zurück
+        fehl, letzte = self.mod.zaehler_lesen(str(Path(self.tmp.name, "robert.zaehler")))
+        self.assertEqual(fehl, 5)
+        with mock.patch.object(self.mod.time, "time", return_value=letzte + 61):
+            self.assertEqual(self.pruefen(b"4711\0"), 0)
+        self.assertEqual(self.mod.zaehler_lesen(str(Path(self.tmp.name, "robert.zaehler")))[0], 0)
+
+    def test_sperrdauer_waechst_und_ist_begrenzt(self):
+        self.assertEqual(self.mod.gesperrt_bis(4, 100), 0)
+        self.assertEqual(self.mod.gesperrt_bis(5, 100), 160)
+        self.assertEqual(self.mod.gesperrt_bis(6, 100), 220)
+        self.assertEqual(self.mod.gesperrt_bis(30, 100), 3700)
+
     def test_fremder_benutzer(self):
         self.assertEqual(self.pruefen(b"4711\0", user="anna"), 1)
 

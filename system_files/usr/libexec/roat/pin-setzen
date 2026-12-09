@@ -38,10 +38,11 @@ def main() -> int:
     os.chmod(PIN_DIR, 0o711)
     ziel = os.path.join(PIN_DIR, user)
     if "--entfernen" in sys.argv[2:]:
-        try:
-            os.remove(ziel)
-        except FileNotFoundError:
-            pass
+        for datei in (ziel, ziel + ".zaehler"):
+            try:
+                os.remove(datei)
+            except FileNotFoundError:
+                pass
         print("PIN entfernt.")
         return 0
     pin = sys.stdin.buffer.read(64).strip()
@@ -59,6 +60,17 @@ def main() -> int:
     os.chown(tmp, pw.pw_uid, 0)
     os.chmod(tmp, 0o400)
     os.replace(tmp, ziel)
+    # Fehlversuch-Zähler (Schutz gegen Durchprobieren): gehört dem Benutzer, weil der Sperrbildschirm
+    # in seinem Namen prüft; neu angelegt, damit eine geänderte PIN mit 0 Fehlversuchen beginnt.
+    zaehler = ziel + ".zaehler"
+    try:
+        os.remove(zaehler)
+    except FileNotFoundError:
+        pass
+    fd = os.open(zaehler, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write("0 0\n")
+    os.chown(zaehler, pw.pw_uid, 0)
     print("PIN gespeichert.")
     return 0
 

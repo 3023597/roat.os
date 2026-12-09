@@ -4,6 +4,10 @@
 pam_exec übergibt den Benutzernamen in PAM_USER und die Eingabe auf stdin (expose_authtok).
 Rückgabe 0 = PIN stimmt → Anmeldung erlaubt. Alles andere → PAM fragt wie gewohnt das Passwort ab.
 Die PIN liegt nie im Klartext vor, nur als scrypt-Prüfwert in /var/lib/roat/pin/<benutzer>.
+
+Schutz gegen Durchprobieren: Nach 5 falschen PINs in Folge ist die PIN gesperrt – erst 1 Minute, danach
+jeweils doppelt so lange (höchstens 1 Stunde). Das Passwort funktioniert immer. Eine richtige PIN setzt
+den Zähler zurück. Zähler: /var/lib/roat/pin/<benutzer>.zaehler (vom Benutzer beschreibbar, von pin-setzen angelegt).
 """
 import base64
 import hashlib
@@ -11,8 +15,36 @@ import hmac
 import os
 import re
 import sys
+import time
 
 PIN_DIR = "/var/lib/roat/pin"
+FREI_VERSUCHE = 5
+SPERRE_START = 60
+SPERRE_MAX = 3600
+
+
+def zaehler_lesen(pfad: str) -> tuple[int, float]:
+    try:
+        with open(pfad, encoding="ascii") as f:
+            teile = f.read(64).split()
+        return int(teile[0]), float(teile[1])
+    except (OSError, ValueError, IndexError):
+        return 0, 0.0
+
+
+def zaehler_schreiben(pfad: str, fehl: int, zeit: float) -> None:
+    try:
+        fd = os.open(pfad, os.O_WRONLY | os.O_TRUNC | os.O_NOFOLLOW)  # nur vorhandene Datei, keine Links
+        with os.fdopen(fd, "w", encoding="ascii") as f:
+            f.write(f"{fehl} {zeit:.0f}\n")
+    except OSError:
+        pass
+
+
+def gesperrt_bis(fehl: int, letzte: float) -> float:
+    if fehl < FREI_VERSUCHE:
+        return 0.0
+    return letzte + min(SPERRE_MAX, SPERRE_START * 2 ** (fehl - FREI_VERSUCHE))
 
 
 def main() -> int:
@@ -26,6 +58,11 @@ def main() -> int:
     pin = raw.split(b"\0", 1)[0].strip(b"\r\n")
     if not re.fullmatch(rb"[0-9]{4,12}", pin):
         return 1  # keine PIN-Form → normales Passwort prüfen lassen
+    zpfad = os.path.join(PIN_DIR, user + ".zaehler")
+    fehl, letzte = zaehler_lesen(zpfad)
+    jetzt = time.time()
+    if jetzt < gesperrt_bis(fehl, letzte):
+        return 1  # PIN vorübergehend gesperrt – Passwort geht weiterhin
     try:
         with open(os.path.join(PIN_DIR, user), encoding="ascii") as f:
             line = f.read(512).strip()
@@ -36,7 +73,12 @@ def main() -> int:
                              maxmem=64 * 1024 * 1024, dklen=32)
     except (OSError, ValueError):
         return 1
-    return 0 if hmac.compare_digest(ist, base64.b64decode(soll)) else 1
+    if hmac.compare_digest(ist, base64.b64decode(soll)):
+        if fehl:
+            zaehler_schreiben(zpfad, 0, jetzt)
+        return 0
+    zaehler_schreiben(zpfad, fehl + 1, jetzt)
+    return 1
 
 
 if __name__ == "__main__":
