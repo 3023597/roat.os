@@ -1,0 +1,3 @@
+#!/usr/bin/bash
+cd /usr/lib/roat/apps/einrichtung || exit 1
+exec /usr/lib/roat/python/bin/python -m roat_einrichtung.app "$@"

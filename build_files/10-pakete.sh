@@ -91,6 +91,19 @@ enabled=1
 EOF
 if dnf5 -y install --setopt=install_weak_deps=False openrazer-daemon python3-openrazer; then
     hinweis "OpenRazer-Dienst installiert."
+elif find /usr/lib/modules -name 'razer*.ko*' 2>/dev/null | grep -q .; then
+    # Bazzite bringt das Kernelmodul fertig signiert mit (kmod-openrazer). Das OBS-Paket verlangt zusätzlich
+    # die DKMS-Variante, die auf einem Image-System weder nötig noch baubar ist: Abhängigkeiten ohne sie auflösen.
+    mkdir -p /tmp/openrazer
+    if dnf5 -y download --destdir=/tmp/openrazer openrazer-daemon python3-openrazer; then
+        mapfile -t abh < <(rpm -qpR /tmp/openrazer/*.rpm | grep -vE '^(rpmlib|/|openrazer-kernel-modules-dkms|openrazer-daemon|python3-openrazer|python3\.[0-9]+dist\(openrazer)' \
+            | sed 's/ *[<>=].*//' | sort -u)
+        if dnf5 -y install --setopt=install_weak_deps=False "${abh[@]}" && rpm -i --nodeps /tmp/openrazer/*.rpm; then
+            hinweis "OpenRazer-Dienst installiert (Kernelmodul von Bazzite)."
+        else
+            warnung "OpenRazer-Dienst nicht installierbar – Razer-Maus läuft mit Standardtreiber."
+        fi
+    fi
 else
     warnung "OpenRazer-Dienst für Fedora ${FEDORA_VER} nicht verfügbar – Razer-Maus läuft mit Standardtreiber."
 fi

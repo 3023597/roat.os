@@ -7,5 +7,7 @@ output/
 *_rpm-ostree_*
 __pycache__/
 *.pyc
-apps/**/bin/
-apps/**/obj/
+apps/localtune/**/bin/
+apps/sidebar/**/bin/
+apps/localtune/**/obj/
+apps/sidebar/**/obj/

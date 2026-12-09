@@ -1,0 +1,2 @@
+#!/usr/bin/bash
+exec /usr/lib/roat/python/bin/python /usr/lib/roat/apps/gemeinsam/tk_start.py /usr/lib/roat/apps/happyview/HappyView.py "$@"

@@ -92,6 +92,12 @@ jobs:
             --tag "${IMAGE_NAME}:latest" \
             --file Containerfile .
 
+      - name: Image prüfen (Rauchtest)
+        continue-on-error: true   # erst beobachten, dann verbindlich (Durchlauf 2)
+        run: |
+          podman run --rm --pull=never --network=host \
+            -v "${PWD}/tests:/t:ro" "localhost/${IMAGE_NAME}:latest" bash /t/im-image.sh
+
       - name: Für kleine Updates aufteilen (Rechunk)
         run: |
           set -euxo pipefail
