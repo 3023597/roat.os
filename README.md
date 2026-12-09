@@ -37,7 +37,21 @@ GitHub Actions – wöchentlich auf aktuellem Bazzite und bei jeder Änderung.
 | `.github/workflows/` | Bau, Prüfungen, Installations-ISO |
 | `tests/` | Prüfungen (Skripte, Konfiguration, Datenschutz, Programme) |
 
-Installation und erster Start: siehe `docs/Installationsanleitung.md`.
+## Dokumentation
+
+| Datei | Inhalt |
+|---|---|
+| [`docs/Installationsanleitung.md`](docs/Installationsanleitung.md) | Signaturschlüssel, Windows vorbereiten, Installation (Weg B: Bazzite + `bootc switch`), Secure Boot, erster Start |
+| [`docs/Test-Checkliste.md`](docs/Test-Checkliste.md) | was nur am echten PC prüfbar ist |
+| [`docs/Spiele-Kompatibilitaetsliste.md`](docs/Spiele-Kompatibilitaetsliste.md) | läuft / mit Einschränkungen / nur Windows |
+| [`docs/Aenderungsprotokoll.md`](docs/Aenderungsprotokoll.md) | Bauphase und die 5 Prüf-Durchläufe |
+
+Kurzform für einen PC mit Bazzite (Nvidia ab RTX 20):
+
+```
+sudo bootc switch ghcr.io/3023597/roat-os-nvidia:latest
+systemctl reboot
+```
 
 Lizenzhinweise: Bau-Skripte und Konfiguration nach der Universal-Blue-Vorlage (Apache-2.0).
 Die Programme unter `apps/` sind private Software ihres Autors; Drittkomponenten siehe `apps/*/LIZENZEN.md`.
