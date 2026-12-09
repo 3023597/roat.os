@@ -2,6 +2,8 @@
 # Installierbare ROAT-OS-ISO bauen (nur von Hand: Actions → „ROAT-OS-ISO bauen“ → Run workflow).
 # Die ISO liegt danach als Artefakt am Lauf (Download mit GitHub-Anmeldung, 7 Tage).
 # Ist sie zu groß oder scheitert der Bau, gilt Weg B der Installationsanleitung (Bazzite + bootc switch).
+# Stand 12/2026: bootc-image-builder kennt für Bazzite-basierte Images noch keine Installer-Definition
+# („requested repository not found: for distribution bazzite-45“) – dann bitte Weg B nehmen.
 name: ROAT-OS-ISO bauen
 
 on:

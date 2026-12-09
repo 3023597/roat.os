@@ -126,7 +126,10 @@ Es gibt zwei Wege. **Weg B ist der Hauptweg**, weil er immer funktioniert, auch 
 3. Weiter wie bei Weg B, Punkte 2–5. Das Umschalten (Punkt 6) entfällt – die ISO installiert direkt ROAT OS
    und merkt den Secure-Boot-Schlüssel automatisch vor.
 
-> Scheitert der ISO-Bau oder ist die Datei zu groß zum Herunterladen, einfach Weg B nehmen.
+> **Stand Dezember 2026:** Der ISO-Bau scheitert noch am Werkzeug selbst – `bootc-image-builder` kennt für
+> Bazzite-basierte Images keine Installer-Definition (Meldung „requested repository not found: for distribution
+> bazzite-45“). Der Workflow bleibt im Repository und funktioniert, sobald das Werkzeug Bazzite unterstützt.
+> Bis dahin: **Weg B**.
 
 ---
 

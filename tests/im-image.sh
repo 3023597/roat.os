@@ -62,6 +62,8 @@ if command -v Xvfb >/dev/null 2>&1; then
         for _ in $(seq 1 20); do [[ -S /tmp/.X11-unix/X77 ]] && break; sleep 0.5; done
         if [[ -S /tmp/.X11-unix/X77 ]] && kill -0 "${XPID}" 2>/dev/null; then
             echo "  virtueller Bildschirm läuft ${extra:+(${extra})}"
+            # Ohne GLX (nur im Test – am PC übernimmt der Nvidia-Treiber) zeichnet die Web-Ansicht in Software
+            [[ -n "${extra}" ]] && export ROAT_TEST_OHNE_GLX=1
             break
         fi
         echo "  hinweis Xvfb ${extra:-mit GLX} startet nicht:"; tail -n 5 /tmp/xvfb.log | sed 's/^/          /'
@@ -69,6 +71,9 @@ if command -v Xvfb >/dev/null 2>&1; then
     done
     [[ -n "${XPID}" ]] || nein "virtueller Bildschirm startet nicht"
     export DISPLAY=:77 XDG_RUNTIME_DIR=/tmp/xdg-run QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
+    if [[ -n "${ROAT_TEST_OHNE_GLX:-}" ]]; then
+        export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox --disable-gpu --use-gl=disabled" QT_QUICK_BACKEND=software QT_XCB_GL_INTEGRATION=none LIBGL_ALWAYS_SOFTWARE=1
+    fi
     mkdir -p "${XDG_RUNTIME_DIR}" && chmod 700 "${XDG_RUNTIME_DIR}"
     for app in roat-fotoalbum roat-happyview roat-wetter roat-defender-gui roat-einrichtung roat-spiele-import \
                roat-localtune roat-sidebar; do
