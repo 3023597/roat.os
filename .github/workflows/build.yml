@@ -96,7 +96,6 @@ jobs:
             --file Containerfile .
 
       - name: Image prüfen (Rauchtest)
-        continue-on-error: true   # erst beobachten, dann verbindlich (Durchlauf 2)
         run: |
           podman run --rm --pull=never --network=host \
             -v "${PWD}/tests:/t:ro" "localhost/${IMAGE_NAME}:latest" bash /t/im-image.sh
@@ -148,10 +147,23 @@ jobs:
         run: |
           if [[ -z "${COSIGN_PRIVATE_KEY}" ]]; then
             echo "::warning title=Nicht signiert::${ZIEL}@${DIGEST} ist veröffentlicht, aber nicht signiert."
+            echo "SIGNIERT=nein (Secret SIGNING_SECRET fehlt)" >> "${GITHUB_ENV}"
             exit 0
           fi
           cosign sign -y --new-bundle-format=false --use-signing-config=false \
             --key env://COSIGN_PRIVATE_KEY "${ZIEL}@${DIGEST}"
+          echo "SIGNIERT=ja" >> "${GITHUB_ENV}"
+
+      - name: Öffentlich abrufbar?
+        if: env.VEROEFFENTLICHEN == 'true'
+        run: |
+          # Ohne Anmeldung abrufen – so, wie es ein PC bei „bootc switch“ tut
+          if skopeo inspect --no-creds --raw "docker://${ZIEL}:latest" >/dev/null 2>&1; then
+            echo "OEFFENTLICH=ja" >> "${GITHUB_ENV}"
+          else
+            echo "OEFFENTLICH=nein" >> "${GITHUB_ENV}"
+            echo "::warning title=Image nicht öffentlich::${ZIEL} ist nur mit Anmeldung abrufbar. Einmalig auf GitHub unter Packages → ${IMAGE_NAME} → Package settings → Change visibility → Public stellen (Installationsanleitung, Schritt 1)."
+          fi
 
       - name: Zusammenfassung
         if: always()
@@ -161,4 +173,6 @@ jobs:
             echo "- Basis: \`${{ matrix.base }}\`"
             echo "- Ergebnis: **${{ job.status }}**"
             if [[ -n "${ZIEL:-}" ]]; then echo "- Veröffentlicht: \`${ZIEL}:latest\` und \`${ZIEL}:${DATUM:-}\`"; fi
+            if [[ -n "${OEFFENTLICH:-}" ]]; then echo "- Ohne Anmeldung abrufbar: ${OEFFENTLICH}"; fi
+            if [[ -n "${SIGNIERT:-}" ]]; then echo "- Signiert: ${SIGNIERT}"; fi
           } >> "${GITHUB_STEP_SUMMARY}"
