@@ -5,15 +5,29 @@ set -euo pipefail
 source "${CTX}/lib.sh"
 
 # ── GE-Proton (neueste Version beim Bau, mit Prüfsumme des Herausgebers) ──
-GE_URL="$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/GloriousEggroll/proton-ge-custom/releases/latest)"
-GE_TAG="${GE_URL##*/}"
-[[ "${GE_TAG}" =~ ^GE-Proton[0-9]+-[0-9]+$ ]] || { echo "GE-Proton-Version nicht ermittelbar: ${GE_URL}" >&2; exit 1; }
+# Die Release-Dateien werden über die GitHub-API gesucht (Dateiname und Packformat haben sich schon geändert).
 mkdir -p /tmp/ge /usr/share/steam/compatibilitytools.d
-BASIS="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/${GE_TAG}"
-curl -fsSL --retry 5 -o "/tmp/ge/${GE_TAG}.tar.gz" "${BASIS}/${GE_TAG}.tar.gz"
-curl -fsSL --retry 5 -o "/tmp/ge/${GE_TAG}.sha512sum" "${BASIS}/${GE_TAG}.sha512sum"
-( cd /tmp/ge && sed -E "s#\s+.*${GE_TAG}\.tar\.gz#  ${GE_TAG}.tar.gz#" "${GE_TAG}.sha512sum" | sha512sum -c - )
-tar -xzf "/tmp/ge/${GE_TAG}.tar.gz" -C /usr/share/steam/compatibilitytools.d/
+curl -fsSL --retry 5 -H 'Accept: application/vnd.github+json' \
+    https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest -o /tmp/ge/release.json
+read -r GE_TAG GE_ARCHIV_URL GE_SUMME_URL < <(python3 - <<'PY'
+import json, re
+r = json.load(open("/tmp/ge/release.json"))
+tag = r["tag_name"]
+assets = {a["name"]: a["browser_download_url"] for a in r["assets"]}
+archiv = next((n for n in assets if n.startswith(tag) and re.search(r"\.tar\.(gz|zst|xz)$", n)), "")
+summe = next((n for n in assets if n.startswith(tag) and n.endswith(".sha512sum")), "")
+print(tag, assets.get(archiv, "-"), assets.get(summe, "-"))
+PY
+)
+[[ "${GE_TAG}" =~ ^GE-Proton[0-9]+-[0-9]+$ && "${GE_ARCHIV_URL}" != - && "${GE_SUMME_URL}" != - ]] \
+    || { echo "GE-Proton-Release nicht auswertbar (${GE_TAG})" >&2; exit 1; }
+GE_DATEI="/tmp/ge/${GE_ARCHIV_URL##*/}"
+curl -fsSL --retry 5 -o "${GE_DATEI}" "${GE_ARCHIV_URL}"
+curl -fsSL --retry 5 -o /tmp/ge/summe "${GE_SUMME_URL}"
+SOLL="$(awk '{print $1; exit}' /tmp/ge/summe)"
+IST="$(sha512sum "${GE_DATEI}" | awk '{print $1}')"
+[[ -n "${SOLL}" && "${SOLL}" == "${IST}" ]] || { echo "GE-Proton: Prüfsumme stimmt nicht" >&2; exit 1; }
+tar -xaf "${GE_DATEI}" -C /usr/share/steam/compatibilitytools.d/
 rm -rf /tmp/ge
 echo "${GE_TAG}" > /usr/share/steam/compatibilitytools.d/ROAT-GE-PROTON-VERSION
 hinweis "GE-Proton ${GE_TAG} im Image."

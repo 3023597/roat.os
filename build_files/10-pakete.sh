@@ -98,6 +98,7 @@ elif find /usr/lib/modules -name 'razer*.ko*' 2>/dev/null | grep -q .; then
     if dnf5 -y download --destdir=/tmp/openrazer openrazer-daemon python3-openrazer; then
         mapfile -t abh < <(rpm -qpR /tmp/openrazer/*.rpm | grep -vE '^(rpmlib|/|openrazer-kernel-modules-dkms|openrazer-daemon|python3-openrazer|python3\.[0-9]+dist\(openrazer)' \
             | sed 's/ *[<>=].*//' | sort -u)
+        rpm --import "https://download.opensuse.org/repositories/hardware:/razer/Fedora_${FEDORA_VER}/repodata/repomd.xml.key" || true
         if dnf5 -y install --setopt=install_weak_deps=False "${abh[@]}" && rpm -i --nodeps /tmp/openrazer/*.rpm; then
             hinweis "OpenRazer-Dienst installiert (Kernelmodul von Bazzite)."
         else
