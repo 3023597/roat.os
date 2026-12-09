@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- LocalTune für Linux (ROAT OS): Oberfläche Avalonia, Logik und Datenbank aus LocalTune.Core,
+       Wiedergabe über FFmpeg (Dekodierung) und PulseAudio/PipeWire (Ausgabe) statt NAudio. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>LocalTune</RootNamespace>
+    <AssemblyName>LocalTune.Linux</AssemblyName>
+    <Version>1.0.0</Version>
+    <Product>LocalTune</Product>
+    <Description>Lokaler Musikplayer für große MP3-Sammlungen (Linux)</Description>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.*" />
+    <ProjectReference Include="..\LocalTune.Core\LocalTune.Core.csproj" />
+  </ItemGroup>
+
+</Project>
