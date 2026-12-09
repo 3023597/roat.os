@@ -7,7 +7,12 @@ source "${CTX}/lib.sh"
 # ── GE-Proton (neueste Version beim Bau, mit Prüfsumme des Herausgebers) ──
 # Die Release-Dateien werden über die GitHub-API gesucht (Dateiname und Packformat haben sich schon geändert).
 mkdir -p /tmp/ge /usr/share/steam/compatibilitytools.d
-curl -fsSL --retry 5 -H 'Accept: application/vnd.github+json' \
+# Beim Bau auf GitHub steht ein kurzlebiges Token als Build-Secret bereit (sonst greift die API-Drosselung).
+API_KOPF=(-H 'Accept: application/vnd.github+json')
+if [[ -s /run/secrets/github_token ]]; then
+    API_KOPF+=(-H "Authorization: Bearer $(< /run/secrets/github_token)")
+fi
+curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 "${API_KOPF[@]}" \
     https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest -o /tmp/ge/release.json
 read -r GE_TAG GE_ARCHIV_URL GE_SUMME_URL < <(python3 - <<'PY'
 import json, re

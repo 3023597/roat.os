@@ -72,6 +72,8 @@ jobs:
           fi
 
       - name: Image bauen
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           DATUM="$(date -u +%Y%m%d)"
@@ -89,6 +91,7 @@ jobs:
             --label org.opencontainers.image.revision="${{ github.sha }}" \
             --label org.opencontainers.image.created="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --label containers.bootc=1 \
+            --secret id=github_token,env=GITHUB_TOKEN \
             --tag "${IMAGE_NAME}:latest" \
             --file Containerfile .
 
