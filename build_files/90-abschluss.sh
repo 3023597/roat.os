@@ -10,7 +10,7 @@ pruefe "OpenSnitch"                 "command -v opensnitchd && test -f /etc/xdg/
 pruefe "Firewall verweigert"        "grep -q '\"DefaultAction\": \"deny\"' /etc/opensnitchd/default-config.json"
 pruefe "ClamAV"                     "command -v clamdscan && command -v freshclam"
 pruefe "PIN-Anmeldung"              "grep -rqs pin-pruefen /etc/pam.d /usr/lib/pam.d"
-pruefe "Schrift Selawik"            "fc-list | grep -qi selawik"
+pruefe "Schrift Selawik"            "fc-list : family | grep -i selawik"
 pruefe "Farbschema"                 "test -f /usr/share/color-schemes/ROATDunkel.colors"
 pruefe "Layout"                     "test -f /usr/share/plasma/look-and-feel/de.roat.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
 pruefe "Countme maskiert"           "test \"\$(readlink /etc/systemd/system/rpm-ostree-countme.timer)\" = /dev/null"
@@ -28,7 +28,7 @@ pruefe "Spiele-Import"              "test -x /usr/bin/roat-spiele-import"
 if [[ -d "${CTX}/dotnet-out/localtune" ]]; then
     pruefe "LocalTune"              "test -x /usr/bin/roat-localtune && test -f /usr/lib/roat/localtune/LocalTune.Linux.dll"
     pruefe "ROAT's Sidebar"         "test -x /usr/bin/roat-sidebar && test -f /usr/lib/roat/sidebar/RoatSidebar.Linux.dll"
-    pruefe ".NET-Laufzeit"          "/usr/lib/roat/dotnet/dotnet --list-runtimes | grep -q Microsoft.NETCore.App"
+    pruefe ".NET-Laufzeit"          "/usr/lib/roat/dotnet/dotnet --list-runtimes | grep Microsoft.NETCore.App"
 else
     warnung "LocalTune/ROAT's Sidebar nicht gebaut."
 fi
