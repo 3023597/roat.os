@@ -1,0 +1,33 @@
+# Installations-ISO für roat-os-nvidia (Anaconda, gebaut mit bootc-image-builder)
+[customizations.installer.kickstart]
+contents = """
+%post --erroronfail
+# Nach der Installation weiter aus dem ROAT-Image aktualisieren (nicht aus der ISO)
+bootc switch --mutate-in-place --transport registry ghcr.io/3023597/roat-os-nvidia:latest
+%end
+
+%post --log=/root/roat-secureboot.log
+# Secure Boot: Schlüssel von Universal Blue (signiert Kernel und Nvidia-Treiber) zur Bestätigung vormerken.
+# Beim ersten Neustart erscheint der blaue MOK-Bildschirm: Enroll MOK, Passwort universalblue
+for key in /etc/pki/akmods/certs/akmods-ublue.der /usr/share/ublue-os/sb_pubkey.der; do
+  if [ -d /sys/firmware/efi ] && [ -f "$key" ]; then
+    mokutil --timeout -1 || :
+    printf 'universalblue\nuniversalblue\n' | mokutil --import "$key" || :
+    break
+  fi
+done
+%end
+"""
+
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Runtime",
+  "org.fedoraproject.Anaconda.Modules.Network",
+  "org.fedoraproject.Anaconda.Modules.Security",
+  "org.fedoraproject.Anaconda.Modules.Services",
+  "org.fedoraproject.Anaconda.Modules.Users",
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+  "org.fedoraproject.Anaconda.Modules.Localization"
+]
+disable = ["org.fedoraproject.Anaconda.Modules.Subscription"]
