@@ -63,7 +63,9 @@ if curl --fail --silent --show-error --location --retry 3 \
         https://linux.teamviewer.com/pubkey/currentkey.asc && rpm --import /tmp/teamviewer/key.asc || true
     if rpm --checksig /tmp/teamviewer/teamviewer.rpm | grep -qiE 'digests signatures ok|pgp.*ok|signatures ok'; then
         # /opt ist bei Fedora Atomic ein Verweis nach /var/opt → TeamViewer nach /usr/lib/opt verlegen
-        dnf5 -y install --setopt=install_weak_deps=False /tmp/teamviewer/teamviewer.rpm
+        mkdir -p "$(readlink -f /opt)"
+        dnf5 -y install --setopt=install_weak_deps=False --setopt=tsflags=noscripts /tmp/teamviewer/teamviewer.rpm || \
+            warnung "TeamViewer ließ sich nicht installieren."
         if [[ -d /var/opt/teamviewer && ! -L /var/opt/teamviewer ]]; then
             mkdir -p /usr/lib/opt
             mv /var/opt/teamviewer /usr/lib/opt/teamviewer
