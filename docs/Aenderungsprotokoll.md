@@ -131,12 +131,30 @@ Einrichtungs-Helfers; Rauchtest des Nvidia-Images mit Software-Zeichnung.
 
 ## Durchlauf 5 – Gesamtbau und Abnahme
 
-**Testen:** Neubau beider Varianten mit allen Verbesserungen; alle Prüfungen; Rauchtest; Durchsicht der
-Lieferdokumente und des Repositorys auf persönliche Daten.
+**Testen:** Neubau beider Varianten mit allen Verbesserungen aus Durchlauf 1–4; alle Prüfungen (statisch,
+Python 27 Tests, .NET inkl. 143 LocalTune-Kerntests unter Windows und Wiedergabe-Selbsttest); Rauchtest;
+Durchsicht der Lieferdokumente und des ganzen Repositorys auf persönliche Daten.
 
-**Analysieren / Bewerten / Verbessern:** siehe Abschnitt unten (wird mit dem Ergebnis des letzten Baus ergänzt).
+**Analysieren:**
+* **Beide Varianten grün und veröffentlicht** (`roat-os-nvidia` und `roat-os`, je `latest` und Datums-Tag),
+  ohne Anmeldung abrufbar. Rauchtest beider Images bestanden – im Nvidia-Image jetzt auch Roberts Wetter.
+  GE-Proton 11-17 und der OpenRazer-Dienst sind in beiden Images.
+* Größe: `/usr` 16 GB (`roat-os`) bzw. 18 GB (`roat-os-nvidia`, Treiber). Updates laden nur geänderte Teile.
+* **Datenschutz-Fund:** Die Prüfregeln in `tests/statisch.py` enthielten selbst Teile der Wohnadresse
+  (als Suchmuster), und zwei Tests nutzten die echten Monitor-Positionen als Beispiel. Sonst keine
+  persönlichen Daten (kein Servername mit Freigaben, keine IP-Adressen, keine Passwörter, keine Schlüssel).
+* Signatur: Images sind noch unsigniert, weil das Secret `SIGNING_SECRET` noch fehlt (Roberts Schritt 1).
 
----
+**Bewerten:** 1– – alles Prüfbare grün; Abzug für die fehlende ISO (Werkzeug) und den Datenschutz-Fund.
+
+**Verbessern:**
+* Adresse und Monitor-Modelle aus den Prüfregeln entfernt, Beispiel-Positionen in den Tests verfremdet,
+  Test-Checkliste im Repository allgemein gehalten (Roberts Fassung nur in der Lieferung).
+* README mit Dokumentations-Übersicht und Kurzanleitung.
+* Abschließender Kontrollbau beider Varianten mit diesem Stand.
+
+> Hinweis: Die entfernten Suchmuster stehen noch in älteren Versionen (Git-Verlauf) des öffentlichen
+> Repositorys. Auf Wunsch lässt sich der Verlauf bereinigen (erfordert ein erzwungenes Überschreiben).
 
 ## Bekannte Abweichungen vom Briefing
 
