@@ -26,19 +26,19 @@ public sealed class SidebarWindow : Window
     public SidebarWindow(SidebarConfig cfg)
     {
         _cfg = cfg;
-        Theme.SetAccent(cfg.AccentHex);
+        Farben.SetAccent(cfg.AccentHex);
         Title = "ROAT's Sidebar";
         SystemDecorations = SystemDecorations.None;
         ShowInTaskbar = false;
         CanResize = false;
         Background = Brushes.Transparent;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent, WindowTransparencyLevel.None };
-        FontFamily = Theme.Font;
+        FontFamily = Farben.Font;
         Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://RoatSidebar.Linux/Assets/roat-sidebar.ico")));
 
         var carrier = new Border
         {
-            Background = Theme.Carrier, CornerRadius = new CornerRadius(16), Padding = new Thickness(4),
+            Background = Farben.Carrier, CornerRadius = new CornerRadius(16), Padding = new Thickness(4),
             Margin = new Thickness(6, 8, 8, 8), Child = new ScrollViewer { Content = _stack, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden },
         };
         Content = carrier;
@@ -106,21 +106,21 @@ public sealed class SidebarWindow : Window
     private static Border Tile(string title, Control content)
     {
         var p = new StackPanel { Spacing = 4 };
-        p.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontSize = 10.5, FontWeight = FontWeight.SemiBold, Foreground = Theme.TextSecondary, LetterSpacing = 0.6 });
+        p.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontSize = 10.5, FontWeight = FontWeight.SemiBold, Foreground = Farben.TextSecondary, LetterSpacing = 0.6 });
         p.Children.Add(content);
         return new Border
         {
-            Background = Theme.Surface, BorderBrush = Theme.SurfaceBorder, BorderThickness = new Thickness(1),
+            Background = Farben.Surface, BorderBrush = Farben.SurfaceBorder, BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 10, 12, 11), Child = p,
         };
     }
 
-    private static TextBlock Value(double size = 22) => new() { FontSize = size, Foreground = Theme.TextPrimary, FontWeight = FontWeight.Light };
-    private static TextBlock Small(string t = "") => new() { Text = t, FontSize = 11.5, Foreground = Theme.TextSecondary, TextTrimming = TextTrimming.CharacterEllipsis };
+    private static TextBlock Value(double size = 22) => new() { FontSize = size, Foreground = Farben.TextPrimary, FontWeight = FontWeight.Light };
+    private static TextBlock Small(string t = "") => new() { Text = t, FontSize = 11.5, Foreground = Farben.TextSecondary, TextTrimming = TextTrimming.CharacterEllipsis };
 
     private static ProgressBar Bar() => new()
     {
-        Minimum = 0, Maximum = 100, Height = 4, MinHeight = 4, Foreground = Theme.AccentBrush,
+        Minimum = 0, Maximum = 100, Height = 4, MinHeight = 4, Foreground = Farben.AccentBrush,
         Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), CornerRadius = new CornerRadius(2),
     };
 
@@ -142,13 +142,13 @@ public sealed class SidebarWindow : Window
                 var e = feed.FirstOrDefault(f => WeatherFeed.NormalizeName(f.Name) == WeatherFeed.NormalizeName(name));
                 bool ok = e != null && !e.IsStale(DateTimeOffset.Now) && e.Temp.HasValue;
                 var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-                row.Children.Add(new TextBlock { Text = ok ? e!.Symbol : "–", FontSize = 24, Width = 34, Foreground = Theme.TextPrimary, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new TextBlock { Text = ok ? e!.Symbol : "–", FontSize = 24, Width = 34, Foreground = Farben.TextPrimary, VerticalAlignment = VerticalAlignment.Center });
                 var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                mid.Children.Add(new TextBlock { Text = name, FontSize = 12.5, Foreground = Theme.TextPrimary, TextTrimming = TextTrimming.CharacterEllipsis });
+                mid.Children.Add(new TextBlock { Text = name, FontSize = 12.5, Foreground = Farben.TextPrimary, TextTrimming = TextTrimming.CharacterEllipsis });
                 mid.Children.Add(Small(ok ? e!.Text + (e.Wind is double w ? $" · {w:0} km/h {e.WindDirection}" : "") + (e.IsTest ? " · TEST" : "") : "n/v"));
                 Grid.SetColumn(mid, 1);
                 row.Children.Add(mid);
-                var t = new TextBlock { Text = ok ? $"{e!.Temp:0}°" : "n/v", FontSize = 22, Foreground = Theme.TextPrimary, VerticalAlignment = VerticalAlignment.Center };
+                var t = new TextBlock { Text = ok ? $"{e!.Temp:0}°" : "n/v", FontSize = 22, Foreground = Farben.TextPrimary, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(t, 2);
                 row.Children.Add(t);
                 if (ok && (e!.FeelsLike.HasValue || e.Humidity.HasValue))
@@ -166,7 +166,7 @@ public sealed class SidebarWindow : Window
     {
         var p = new StackPanel { Spacing = 6 };
         var face = new ClockFace { Height = Math.Max(140, _cfg.SidebarWidth - 70), HorizontalAlignment = HorizontalAlignment.Stretch };
-        var time = new TextBlock { FontSize = 30, FontWeight = FontWeight.Light, Foreground = Theme.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center };
+        var time = new TextBlock { FontSize = 30, FontWeight = FontWeight.Light, Foreground = Farben.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center };
         var date = Small();
         date.HorizontalAlignment = HorizontalAlignment.Center;
         p.Children.Add(face);
@@ -295,7 +295,7 @@ public sealed class SidebarWindow : Window
             head.Text = today.ToString("MMMM yyyy", De);
             grid.Children.Clear();
             foreach (var d in new[] { "KW", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So" })
-                grid.Children.Add(new TextBlock { Text = d, FontSize = 10, Foreground = Theme.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center });
+                grid.Children.Add(new TextBlock { Text = d, FontSize = 10, Foreground = Farben.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center });
             var first = new DateTime(today.Year, today.Month, 1);
             int offset = ((int)first.DayOfWeek + 6) % 7;
             var start = first.AddDays(-offset);
@@ -303,18 +303,18 @@ public sealed class SidebarWindow : Window
             {
                 var monday = start.AddDays(week * 7);
                 if (week > 3 && monday.Month != today.Month) break;
-                grid.Children.Add(new TextBlock { Text = ISOWeek.GetWeekOfYear(monday).ToString(), FontSize = 10, Foreground = Theme.AccentSoft, HorizontalAlignment = HorizontalAlignment.Center });
+                grid.Children.Add(new TextBlock { Text = ISOWeek.GetWeekOfYear(monday).ToString(), FontSize = 10, Foreground = Farben.AccentSoft, HorizontalAlignment = HorizontalAlignment.Center });
                 for (int i = 0; i < 7; i++)
                 {
                     var day = monday.AddDays(i);
                     var tb = new TextBlock
                     {
                         Text = day.Day.ToString(), FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center,
-                        Foreground = day.Month == today.Month ? Theme.TextPrimary : Theme.TextSecondary,
+                        Foreground = day.Month == today.Month ? Farben.TextPrimary : Farben.TextSecondary,
                         FontWeight = day == today ? FontWeight.Bold : FontWeight.Normal,
                     };
                     grid.Children.Add(day == today
-                        ? new Border { Child = tb, Background = Theme.AccentSoft, CornerRadius = new CornerRadius(4) }
+                        ? new Border { Child = tb, Background = Farben.AccentSoft, CornerRadius = new CornerRadius(4) }
                         : tb);
                 }
             }
@@ -365,7 +365,7 @@ public sealed class SidebarWindow : Window
             {
                 Content = new TextBlock { Text = app.Name, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 100 },
                 Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(8, 4),
-                Background = new SolidColorBrush(Color.FromArgb(40, Theme.Accent.R, Theme.Accent.G, Theme.Accent.B)), Foreground = Theme.TextPrimary,
+                Background = new SolidColorBrush(Color.FromArgb(40, Farben.Accent.R, Farben.Accent.G, Farben.Accent.B)), Foreground = Farben.TextPrimary,
             };
             ToolTip.SetTip(b, app.Name);
             b.Click += (_, _) => Shell.Launch(app.Id);

@@ -6,7 +6,7 @@ using Avalonia.Threading;
 namespace RoatSidebar.Ui;
 
 /// <summary>Farben und Schriften wie in der Windows-Fassung (Tokens.xaml, Theme „ROAT Classic Turquoise“).</summary>
-public static class Theme
+public static class Farben
 {
     public static Color Accent = Color.Parse("#35C9CE");
     public static IBrush AccentBrush => new SolidColorBrush(Accent);
@@ -58,9 +58,9 @@ public sealed class SparkGraph : Control
         var fill = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Color.FromArgb(110, Theme.Accent.R, Theme.Accent.G, Theme.Accent.B), 0), new GradientStop(Color.FromArgb(10, Theme.Accent.R, Theme.Accent.G, Theme.Accent.B), 1) }
+            GradientStops = { new GradientStop(Color.FromArgb(110, Farben.Accent.R, Farben.Accent.G, Farben.Accent.B), 0), new GradientStop(Color.FromArgb(10, Farben.Accent.R, Farben.Accent.G, Farben.Accent.B), 1) }
         };
-        dc.DrawGeometry(fill, new Pen(Theme.AccentBrush, 1.4), geo);
+        dc.DrawGeometry(fill, new Pen(Farben.AccentBrush, 1.4), geo);
     }
 }
 
@@ -92,14 +92,14 @@ public sealed class ClockFace : Control
         {
             GradientStops = { new GradientStop(Color.Parse("#20313A"), 0), new GradientStop(Color.Parse("#0A141A"), 1) }
         };
-        dc.DrawEllipse(face, new Pen(Theme.SurfaceBorder, 2), c, r, r);
-        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(90, Theme.Accent.R, Theme.Accent.G, Theme.Accent.B)), 1), c, r - 4, r - 4);
+        dc.DrawEllipse(face, new Pen(Farben.SurfaceBorder, 2), c, r, r);
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(90, Farben.Accent.R, Farben.Accent.G, Farben.Accent.B)), 1), c, r - 4, r - 4);
         for (int i = 0; i < 60; i++)
         {
             double a = i * Math.PI / 30;
             bool hour = i % 5 == 0;
             double r1 = r - (hour ? 12 : 8), r2 = r - 5;
-            dc.DrawLine(new Pen(hour ? Theme.TextPrimary : Theme.TextSecondary, hour ? 2 : 1),
+            dc.DrawLine(new Pen(hour ? Farben.TextPrimary : Farben.TextSecondary, hour ? 2 : 1),
                 new Point(c.X + r1 * Math.Sin(a), c.Y - r1 * Math.Cos(a)), new Point(c.X + r2 * Math.Sin(a), c.Y - r2 * Math.Cos(a)));
         }
         if (r > 60)
@@ -108,7 +108,7 @@ public sealed class ClockFace : Control
             {
                 double a = i * Math.PI / 6, rr = r - 26;
                 var ft = new FormattedText(Roman[i], System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                    new Typeface(Theme.Classic), Math.Max(8, r / 8.5), Theme.TextSecondary);
+                    new Typeface(Farben.Classic), Math.Max(8, r / 8.5), Farben.TextSecondary);
                 dc.DrawText(ft, new Point(c.X + rr * Math.Sin(a) - ft.Width / 2, c.Y - rr * Math.Cos(a) - ft.Height / 2));
             }
         }
@@ -118,9 +118,9 @@ public sealed class ClockFace : Control
             var dir = new Vector(Math.Sin(angle), -Math.Cos(angle));
             dc.DrawLine(new Pen(brush, width, lineCap: PenLineCap.Round), c - dir * tail, c + dir * length);
         }
-        Hand((now.Hour % 12 + now.Minute / 60.0) * Math.PI / 6, r * 0.5, 4.5, Theme.TextPrimary);
-        Hand((now.Minute + now.Second / 60.0) * Math.PI / 30, r * 0.74, 3, Theme.TextPrimary);
-        Hand(now.Second * Math.PI / 30, r * 0.82, 1.4, Theme.AccentBrush, r * 0.16);
-        dc.DrawEllipse(Theme.AccentBrush, null, c, 4, 4);
+        Hand((now.Hour % 12 + now.Minute / 60.0) * Math.PI / 6, r * 0.5, 4.5, Farben.TextPrimary);
+        Hand((now.Minute + now.Second / 60.0) * Math.PI / 30, r * 0.74, 3, Farben.TextPrimary);
+        Hand(now.Second * Math.PI / 30, r * 0.82, 1.4, Farben.AccentBrush, r * 0.16);
+        dc.DrawEllipse(Farben.AccentBrush, null, c, 4, 4);
     }
 }
