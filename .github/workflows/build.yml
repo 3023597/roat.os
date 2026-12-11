@@ -160,6 +160,9 @@ jobs:
           done
           # Gegenprobe wie am PC: hat „latest“ eine Signatur?
           LATEST="$(skopeo inspect --format '{{.Digest}}' "docker://${ZIEL}:latest")"
+          # Falls die Registry für latest einen anderen Digest meldet: auch diesen signieren
+          [[ " ${DIGESTS} " == *" ${LATEST} "* ]] || cosign sign -y --new-bundle-format=false \
+            --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "${ZIEL}@${LATEST}"
           cosign public-key --key env://COSIGN_PRIVATE_KEY > /tmp/cosign.pub
           cosign verify --key /tmp/cosign.pub --insecure-ignore-tlog=true "${ZIEL}@${LATEST}" >/dev/null
           echo "SIGNIERT=ja (latest = ${LATEST})" >> "${GITHUB_ENV}"
