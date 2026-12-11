@@ -57,7 +57,7 @@ public sealed class SidebarWindow : Window
     // ── Platzierung am Rand ─────────────────────────────────────────────────
     private void Place()
     {
-        var screen = Screens.Primary ?? Screens.All.FirstOrDefault();
+        var screen = ChosenScreen();
         if (screen == null) return;
         var area = screen.WorkingArea;          // physische Pixel
         double scale = screen.Scaling;
@@ -71,10 +71,34 @@ public sealed class SidebarWindow : Window
         {
             // Struts zählen vom Rand des gesamten Desktops (alle Monitore), nicht vom einzelnen Monitor
             int links = Screens.All.Min(s => s.Bounds.X), rechts = Screens.All.Max(s => s.Bounds.Right);
-            int fromEdge = right ? rechts - (area.Right - w) : area.X + w - links;
-            X11Dock.Reserve(_xid, right, fromEdge, area.Y, area.Bottom - 1);
+            // Ein Streifen lässt sich nur am äußeren Rand des Gesamtdesktops reservieren. Liegt der gewählte Rand
+            // zwischen zwei Bildschirmen, würde die Reservierung den Nachbarbildschirm überdecken → dann schwebend.
+            bool aussen = right ? screen.Bounds.Right >= rechts : screen.Bounds.X <= links;
+            if (aussen)
+            {
+                int fromEdge = right ? rechts - (area.Right - w) : area.X + w - links;
+                X11Dock.Reserve(_xid, right, fromEdge, area.Y, area.Bottom - 1);
+            }
+            else X11Dock.Release(_xid);
         }
         else X11Dock.Release(_xid);
+    }
+
+    private static string ScreenKey(Avalonia.Platform.Screen s) => $"{s.Bounds.Width}x{s.Bounds.Height}@{s.Bounds.X},{s.Bounds.Y}";
+
+    /// <summary>Gewählter Bildschirm; passt die Position nicht mehr, zählt die Größe; sonst der Hauptbildschirm.</summary>
+    private Avalonia.Platform.Screen? ChosenScreen()
+    {
+        var alle = Screens.All;
+        if (!string.IsNullOrEmpty(_cfg.Monitor))
+        {
+            var genau = alle.FirstOrDefault(s => ScreenKey(s) == _cfg.Monitor);
+            if (genau != null) return genau;
+            var groesse = _cfg.Monitor.Split('@')[0];
+            var gleich = alle.Where(s => $"{s.Bounds.Width}x{s.Bounds.Height}" == groesse).ToList();
+            if (gleich.Count == 1) return gleich[0];
+        }
+        return Screens.Primary ?? alle.FirstOrDefault();
     }
 
     /// <summary>Vor dem ersten Anzeigen als Dock markieren (danach würde der Fenstermanager es nicht mehr beachten).</summary>
@@ -419,6 +443,23 @@ public sealed class SidebarWindow : Window
                 breite.Items.Add(item);
             }
             menu.Items.Add(breite);
+            var bildschirm = new MenuItem { Header = "Bildschirm" };
+            var haupt = new MenuItem { Header = "Hauptbildschirm", ToggleType = MenuItemToggleType.Radio, IsChecked = string.IsNullOrEmpty(_cfg.Monitor) };
+            haupt.Click += (_, _) => { _cfg.Monitor = ""; Save(); Place(); };
+            bildschirm.Items.Add(haupt);
+            var aktuell = ChosenScreen();
+            int nr = 1;
+            foreach (var s in Screens.All.OrderBy(s => s.Bounds.X).ThenBy(s => s.Bounds.Y))
+            {
+                var key = ScreenKey(s);
+                string art = s.Bounds.Height > s.Bounds.Width ? "hochkant" : "quer";
+                string text = $"Bildschirm {nr++}: {s.Bounds.Width} × {s.Bounds.Height}, {art}" + (s.IsPrimary ? " (Haupt)" : "");
+                var item = new MenuItem { Header = text, ToggleType = MenuItemToggleType.Radio,
+                    IsChecked = !string.IsNullOrEmpty(_cfg.Monitor) && aktuell != null && ScreenKey(aktuell) == key };
+                item.Click += (_, _) => { _cfg.Monitor = key; Save(); Place(); };
+                bildschirm.Items.Add(item);
+            }
+            menu.Items.Add(bildschirm);
             var rand = new MenuItem { Header = _cfg.Edge == "Right" ? "An den linken Rand" : "An den rechten Rand" };
             rand.Click += (_, _) => { _cfg.Edge = _cfg.Edge == "Right" ? "Left" : "Right"; Save(); Place(); };
             menu.Items.Add(rand);

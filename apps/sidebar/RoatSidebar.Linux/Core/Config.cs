@@ -13,6 +13,8 @@ public sealed class SidebarConfig
     /// <summary>„AppBar“ = Platz am Rand reservieren (Fenster maximieren daneben), „Schwebend“ = unter den Fenstern.</summary>
     public string DockMode { get; set; } = "AppBar";
     public string Edge { get; set; } = "Right";
+    /// <summary>Bildschirm der Sidebar: leer = Hauptbildschirm, sonst „BreitexHöhe@X,Y“ (physische Pixel).</summary>
+    public string Monitor { get; set; } = "";
     public bool Autostart { get; set; }
     public List<WidgetConfig> Widgets { get; set; } = DefaultWidgets();
     public List<string> WeatherLocations { get; set; } = new();
@@ -53,6 +55,7 @@ public sealed class SidebarConfig
         if (!System.Text.RegularExpressions.Regex.IsMatch(AccentHex ?? "", "^#[0-9A-Fa-f]{6}$")) AccentHex = "#35C9CE";
         if (DockMode != "AppBar" && DockMode != "Schwebend") DockMode = "AppBar";
         if (Edge != "Left" && Edge != "Right") Edge = "Right";
+        Monitor = (Monitor ?? "").Trim();
         var known = DefaultWidgets().Select(w => w.Id).ToHashSet();
         Widgets = Widgets.Where(w => known.Contains(w.Id)).GroupBy(w => w.Id).Select(g => g.First()).ToList();
         foreach (var w in DefaultWidgets()) if (Widgets.All(x => x.Id != w.Id)) Widgets.Add(new WidgetConfig { Id = w.Id, Visible = false });
