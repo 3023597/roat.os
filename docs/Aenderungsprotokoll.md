@@ -156,6 +156,16 @@ Durchsicht der Lieferdokumente und des ganzen Repositorys auf persönliche Daten
 > Hinweis: Die entfernten Suchmuster stehen noch in älteren Versionen (Git-Verlauf) des öffentlichen
 > Repositorys. Auf Wunsch lässt sich der Verlauf bereinigen (erfordert ein erzwungenes Überschreiben).
 
+## Korrekturen nach der ersten Installation (11.12.2026)
+
+Gefunden beim ersten echten Lauf der ROAT-Einrichtung auf Roberts PC:
+
+| Fehler in der Einrichtung | Ursache | Korrektur |
+|---|---|---|
+| Netzlaufwerke: „Invalid unit suffix type .mount“ | `systemd-escape --suffix` bekam `.mount` mit Punkt | Punkt wird entfernt (`einrichtung-helfer`) |
+| „Soundgeräte nicht lesbar (pactl)“ | `pactl` fehlte im Image | `pulseaudio-utils` ist Pflichtpaket |
+| Winamp: „wineboot“ nicht gefunden | Wine-Installation schlug beim Bau still fehl | Wine (inkl. 32-Bit) ist Pflicht; Bau und Rauchtest brechen ab, wenn Wine oder `pactl` fehlen |
+
 ## Bekannte Abweichungen vom Briefing
 
 | Punkt | Stand | Grund |

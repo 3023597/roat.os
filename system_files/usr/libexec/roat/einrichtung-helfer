@@ -56,7 +56,7 @@ def schreiben(pfad: Path, text: str, modus: int = 0o644) -> None:
 
 
 def einheitenname(pfad: str, art: str) -> str:
-    return lauf(["systemd-escape", "--path", f"--suffix={art}", pfad]).stdout.strip()
+    return lauf(["systemd-escape", "--path", f"--suffix={art.lstrip('.')}", pfad]).stdout.strip()
 
 
 # ── Netzlaufwerke (SMB/CIFS) ───────────────────────────────────────────────
