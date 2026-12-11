@@ -131,10 +131,14 @@ jobs:
         run: |
           set -euo pipefail
           ZIEL="${IMAGE_REGISTRY,,}/${IMAGE_NAME}"
+          # Jeder Push kann einen eigenen Manifest-Digest erzeugen (Neukomprimierung) –
+          # daher jeden Digest merken und später alle signieren, nicht nur den letzten.
+          : > /tmp/digests
           for tag in latest "latest.${DATUM}" "${DATUM}"; do
             podman push --digestfile=/tmp/digest "localhost/${IMAGE_NAME}:latest" "${ZIEL}:${tag}"
+            echo "${tag} $(cat /tmp/digest)" | tee -a /tmp/digests
           done
-          echo "digest=$(cat /tmp/digest)" >> "${GITHUB_OUTPUT}"
+          echo "digests=$(awk '{print $2}' /tmp/digests | sort -u | tr '\n' ' ')" >> "${GITHUB_OUTPUT}"
           echo "ZIEL=${ZIEL}" >> "${GITHUB_ENV}"
 
       - name: Signieren
@@ -143,16 +147,22 @@ jobs:
           COSIGN_EXPERIMENTAL: 'false'
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
           COSIGN_PASSWORD: ''
-          DIGEST: ${{ steps.push.outputs.digest }}
+          DIGESTS: ${{ steps.push.outputs.digests }}
         run: |
           if [[ -z "${COSIGN_PRIVATE_KEY}" ]]; then
-            echo "::warning title=Nicht signiert::${ZIEL}@${DIGEST} ist veröffentlicht, aber nicht signiert."
+            echo "::warning title=Nicht signiert::${ZIEL} (${DIGESTS}) ist veröffentlicht, aber nicht signiert."
             echo "SIGNIERT=nein (Secret SIGNING_SECRET fehlt)" >> "${GITHUB_ENV}"
             exit 0
           fi
-          cosign sign -y --new-bundle-format=false --use-signing-config=false \
-            --key env://COSIGN_PRIVATE_KEY "${ZIEL}@${DIGEST}"
-          echo "SIGNIERT=ja" >> "${GITHUB_ENV}"
+          for d in ${DIGESTS}; do
+            cosign sign -y --new-bundle-format=false --use-signing-config=false \
+              --key env://COSIGN_PRIVATE_KEY "${ZIEL}@${d}"
+          done
+          # Gegenprobe wie am PC: hat „latest“ eine Signatur?
+          LATEST="$(skopeo inspect --format '{{.Digest}}' "docker://${ZIEL}:latest")"
+          cosign public-key --key env://COSIGN_PRIVATE_KEY > /tmp/cosign.pub
+          cosign verify --key /tmp/cosign.pub --insecure-ignore-tlog=true "${ZIEL}@${LATEST}" >/dev/null
+          echo "SIGNIERT=ja (latest = ${LATEST})" >> "${GITHUB_ENV}"
 
       - name: Öffentlich abrufbar?
         if: env.VEROEFFENTLICHEN == 'true'

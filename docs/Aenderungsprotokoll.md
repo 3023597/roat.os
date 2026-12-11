@@ -165,6 +165,7 @@ Gefunden beim ersten echten Lauf der ROAT-Einrichtung auf Roberts PC:
 | Netzlaufwerke: „Invalid unit suffix type .mount“ | `systemd-escape --suffix` bekam `.mount` mit Punkt | Punkt wird entfernt (`einrichtung-helfer`) |
 | „Soundgeräte nicht lesbar (pactl)“ | `pactl` fehlte im Image | `pulseaudio-utils` ist Pflichtpaket |
 | Winamp: „wineboot“ nicht gefunden | Fedora liefert kein eigenes `wineboot`-Skript (Wine selbst ist im Image) | Einrichtung ruft `wine wineboot -i` auf; Bau und Rauchtest brechen ab, wenn Wine oder `pactl` fehlen |
+| `bootc upgrade`: „A signature was required, but no signature exists“ | Jeder der drei Pushes (`latest`, `latest.DATUM`, `DATUM`) bekam einen eigenen Digest; signiert wurde nur der letzte, `latest` blieb unsigniert | Alle Digests werden signiert; der Bau prüft danach die Signatur von `latest` wie ein PC |
 
 ## Bekannte Abweichungen vom Briefing
 
