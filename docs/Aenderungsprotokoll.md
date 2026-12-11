@@ -164,7 +164,7 @@ Gefunden beim ersten echten Lauf der ROAT-Einrichtung auf Roberts PC:
 |---|---|---|
 | Netzlaufwerke: „Invalid unit suffix type .mount“ | `systemd-escape --suffix` bekam `.mount` mit Punkt | Punkt wird entfernt (`einrichtung-helfer`) |
 | „Soundgeräte nicht lesbar (pactl)“ | `pactl` fehlte im Image | `pulseaudio-utils` ist Pflichtpaket |
-| Winamp: „wineboot“ nicht gefunden | Wine-Installation schlug beim Bau still fehl | Wine (inkl. 32-Bit) ist Pflicht; Bau und Rauchtest brechen ab, wenn Wine oder `pactl` fehlen |
+| Winamp: „wineboot“ nicht gefunden | Fedora liefert kein eigenes `wineboot`-Skript (Wine selbst ist im Image) | Einrichtung ruft `wine wineboot -i` auf; Bau und Rauchtest brechen ab, wenn Wine oder `pactl` fehlen |
 
 ## Bekannte Abweichungen vom Briefing
 

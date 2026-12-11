@@ -390,7 +390,7 @@ def winamp_installieren(installer: Path) -> Ergebnis:
     prefix.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, WINEPREFIX=str(prefix), WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=")
     try:
-        subprocess.run(["wineboot", "-i"], env=env, capture_output=True, timeout=300)
+        subprocess.run(["wine", "wineboot", "-i"], env=env, capture_output=True, timeout=300)
         r = subprocess.run(["wine", str(installer), "/S"], env=env, capture_output=True, timeout=600)
     except (OSError, subprocess.SubprocessError) as e:
         return False, f"Winamp: {e}"

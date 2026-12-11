@@ -32,10 +32,11 @@ installieren_optional \
     python3-pyside6-webengine qt6-qtwebengine
 
 # ── Wine für Winamp 2.81 (32-Bit-Programm) ──
-dnf5 -y install --setopt=install_weak_deps=False wine-core wine-core.i686 wine-pulseaudio || \
+dnf5 -y install --setopt=install_weak_deps=False wine-core wine-pulseaudio || \
     dnf5 -y install --setopt=install_weak_deps=False wine
 # Pflicht: ohne Wine kann die Einrichtung Winamp nicht installieren – dann lieber den Bau abbrechen.
-command -v wine >/dev/null && command -v wineboot >/dev/null || { echo "FEHLER: Wine fehlt im Image" >&2; exit 1; }
+# Fedora liefert kein eigenes „wineboot“-Skript; die Einrichtung ruft es als „wine wineboot“ auf.
+command -v wine >/dev/null || { echo "FEHLER: Wine fehlt im Image" >&2; exit 1; }
 command -v pactl >/dev/null || { echo "FEHLER: pactl fehlt im Image" >&2; exit 1; }
 
 # ── OpenSnitch (Anwendungs-Firewall) – offizielle Release-Pakete, Prüfsumme festgeschrieben ──

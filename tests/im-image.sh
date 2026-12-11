@@ -40,7 +40,7 @@ pruefe "Symbole vorhanden" bash -c 'for n in roat-fotoalbum roat-happyview roat-
     ls /usr/share/icons/hicolor/*/apps/${n}.* >/dev/null 2>&1 || exit 1; done'
 pruefe "Startmenü-Kategorie ROAT Software" bash -c 'grep -rqs "X-ROAT-Software" /etc/xdg/menus /usr/share/desktop-directories'
 pruefe "Flatpak-Liste" test -s /usr/share/roat/flatpaks.list
-pruefe "Wine (für Winamp)" bash -c "command -v wine && command -v wineboot"
+pruefe "Wine (für Winamp)" command -v wine
 pruefe "pactl (Sound-Einrichtung)" command -v pactl
 for p in steam lutris ark skanpage openrazer-daemon openrgb clamdscan inotifywait mangohud; do
     command -v "${p}" >/dev/null 2>&1 && ok "Programm ${p}" || echo "  hinweis Programm ${p} nicht als Befehl vorhanden"
