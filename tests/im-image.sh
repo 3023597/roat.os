@@ -42,6 +42,7 @@ pruefe "Startmenü-Kategorie ROAT Software" bash -c 'grep -rqs "X-ROAT-Software"
 pruefe "Flatpak-Liste" test -s /usr/share/roat/flatpaks.list
 pruefe "Wine (für Winamp)" command -v wine
 pruefe "pactl (Sound-Einrichtung)" command -v pactl
+pruefe "Hardware-Watchdog gesperrt" grep -qs "blacklist sp5100_tco" /usr/lib/modprobe.d/roat-kein-hardware-watchdog.conf
 for p in steam lutris ark skanpage openrazer-daemon openrgb clamdscan inotifywait mangohud; do
     command -v "${p}" >/dev/null 2>&1 && ok "Programm ${p}" || echo "  hinweis Programm ${p} nicht als Befehl vorhanden"
 done

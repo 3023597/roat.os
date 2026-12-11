@@ -142,11 +142,30 @@ def monitore_anwenden(wuensche: list[dict]) -> Ergebnis:
 
 # ── Sound ───────────────────────────────────────────────────────────────────
 def standard_ausgabe(suchbegriffe: list[str]) -> Ergebnis:
-    rc, out = lauf(["pactl", "-f", "json", "list", "sinks"], timeout=15)
+    rc, out = lauf(["env", "LC_ALL=C", "pactl", "-f", "json", "list", "sinks"], timeout=15)
     try:
         senken = json.loads(out)
+        if not isinstance(senken, list):
+            raise ValueError
     except ValueError:
-        return False, "Soundgeräte nicht lesbar (pactl)."
+        # Rückfall: Textausgabe (englisch erzwungen) – „Name:“ / „Description:“ je Ausgabe
+        rc2, text_aus = lauf(["env", "LC_ALL=C", "pactl", "list", "sinks"], timeout=15)
+        senken = []
+        for zeile in text_aus.splitlines():
+            z = zeile.strip()
+            if z.startswith("Sink #"):
+                senken.append({"name": "", "description": "", "properties": {}})
+            elif senken and z.startswith("Name:"):
+                senken[-1]["name"] = z.split(":", 1)[1].strip()
+            elif senken and z.startswith("Description:"):
+                senken[-1]["description"] = z.split(":", 1)[1].strip()
+            elif senken and " = " in z:
+                k, v = z.split(" = ", 1)
+                senken[-1]["properties"][k.strip()] = v.strip().strip('"')
+        senken = [s for s in senken if s["name"]]
+        if not senken:
+            grund = (out or text_aus or "").strip().splitlines()
+            return False, "Soundgeräte nicht lesbar (pactl): " + (grund[-1][:200] if grund else f"Rückgabe {rc}/{rc2}")
     def text(s):
         return " ".join([s.get("name", ""), s.get("description", ""), json.dumps(s.get("properties", {}))]).lower()
     treffer = [s for s in senken if any(b.lower() in text(s) for b in suchbegriffe)]
@@ -390,7 +409,11 @@ def winamp_installieren(installer: Path) -> Ergebnis:
     prefix.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, WINEPREFIX=str(prefix), WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=")
     try:
-        subprocess.run(["wine", "wineboot", "-i"], env=env, capture_output=True, timeout=300)
+        try:
+            # Erster Start legt die ganze Wine-Umgebung an – kann dauern; ein Zeitablauf ist kein Abbruchgrund.
+            subprocess.run(["wine", "wineboot", "-i"], env=env, capture_output=True, timeout=900)
+        except subprocess.TimeoutExpired:
+            pass
         r = subprocess.run(["wine", str(installer), "/S"], env=env, capture_output=True, timeout=600)
     except (OSError, subprocess.SubprocessError) as e:
         return False, f"Winamp: {e}"

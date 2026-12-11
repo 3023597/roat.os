@@ -1,0 +1,2 @@
+# ROAT OS – Hardware-Watchdog schon beim Start sperren (siehe /usr/lib/modprobe.d/roat-kein-hardware-watchdog.conf)
+kargs = ["modprobe.blacklist=sp5100_tco"]

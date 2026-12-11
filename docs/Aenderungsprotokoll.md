@@ -166,6 +166,7 @@ Gefunden beim ersten echten Lauf der ROAT-Einrichtung auf Roberts PC:
 | „Soundgeräte nicht lesbar (pactl)“ | `pactl` fehlte im Image | `pulseaudio-utils` ist Pflichtpaket |
 | Winamp: „wineboot“ nicht gefunden | Fedora liefert kein eigenes `wineboot`-Skript (Wine selbst ist im Image) | Einrichtung ruft `wine wineboot -i` auf; Bau und Rauchtest brechen ab, wenn Wine oder `pactl` fehlen |
 | `bootc upgrade`: „A signature was required, but no signature exists“ | Jeder der drei Pushes (`latest`, `latest.DATUM`, `DATUM`) bekam einen eigenen Digest; signiert wurde nur der letzte, `latest` blieb unsigniert | Alle Digests werden signiert; der Bau prüft danach die Signatur von `latest` wie ein PC |
+| Harter Reset ca. 1 Minute nach dem ersten Start eines Updates | Greenboot schaltet beim Gesundheitstest den AMD-Hardware-Watchdog (SP5100 TCO, 60 s) scharf; danach bedient ihn niemand → Mainboard-Reset | Treiber `sp5100_tco` gesperrt (modprobe.d und Kernel-Parameter über `bootc kargs.d`) |
 
 ## Bekannte Abweichungen vom Briefing
 
